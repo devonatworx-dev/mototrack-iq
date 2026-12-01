@@ -244,6 +244,38 @@
     .mt-6 { margin-top: 24px; }
     .fw-700 { font-weight: 700; }
 
+    /* ── Optional session setup ── */
+    .setup-panel { margin-top: 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--card2); }
+    .setup-panel > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 16px; font-weight: 700; }
+    .setup-panel > summary::-webkit-details-marker { display: none; }
+    .setup-panel > summary::before { content: '▸'; color: var(--muted); font-size: 12px; }
+    .setup-panel[open] > summary::before { content: '▾'; }
+    .setup-panel > summary:focus { outline: none; }
+    .setup-panel > summary:focus-visible { box-shadow: inset 0 0 0 2px rgba(56,189,248,.45); border-radius: 12px; }
+    .setup-optional { font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--accent2); border: 1px solid rgba(56,189,248,.35); background: rgba(56,189,248,.08); border-radius: 20px; padding: 2px 8px; }
+    .setup-body { padding: 0 16px 16px; }
+    .setup-hint, .setup-save-note { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0 0 12px; }
+    .setup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .setup-source { font-size: 13px; color: var(--accent2); line-height: 1.45; margin: 0 0 10px; }
+    .setup-error { color: #fecaca; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.4); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.45; margin: 0 0 12px; }
+    .setup-units { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 0 0 14px; }
+    .unit-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .unit-group-label { font-size: 12px; color: var(--muted); }
+    .unit-btn { border: 1px solid var(--border); background: var(--bg); color: var(--muted); border-radius: 8px; padding: 6px 10px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .unit-btn.is-on { color: var(--text); border-color: var(--accent2); background: rgba(56,189,248,.12); }
+    .unit-btn:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+    .setup-section { margin: 16px 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+    .setup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+    .setup-span { grid-column: 1 / -1; }
+    .setup-subhead { font-size: 12px; font-weight: 600; color: var(--text); margin: 2px 0 0; }
+    .setup-triple { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .setup-grid .form-group, .setup-triple .form-group { margin-bottom: 0; }
+    .setup-save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+    .setup-save-row .setup-save-note { margin: 0; flex: 1; min-width: 180px; }
+    .setup-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .setup-chip { background: rgba(249,115,22,.12); color: #fdba74; font-weight: 600; }
+    .setup-diff { color: var(--muted); }
+
     @media (max-width: 640px) {
       .hero h1 { font-size: 1.9rem; }
       .hero-logo { width: 300px; margin-bottom: 18px; }
@@ -252,6 +284,9 @@
       .stat-grid { grid-template-columns: repeat(2, 1fr); }
       .form-row { grid-template-columns: 1fr; }
       .detail-header { flex-direction: column; }
+      .setup-grid, .setup-triple { grid-template-columns: 1fr; }
+      .setup-span { grid-column: auto; }
+      .setup-panel input, .setup-panel select, .setup-panel textarea { font-size: 16px; }
     }
   </style>
 </head>
@@ -356,8 +391,7 @@
           <p id="sessionDate" style="color:var(--muted); font-size:13px; margin-top:4px;"></p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn btn-secondary btn-sm" onclick="downloadPDF()">⬇ Download PDF</button>
-          <button class="btn btn-primary btn-sm" onclick="saveSession()">💾 Save Session</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPDF()">⬇ Download PDF</button>
         </div>
       </div>
 
@@ -376,6 +410,234 @@
       </table>
 
       <div id="uploadCoaching" style="margin-top:24px;"></div>
+
+      <details id="setupPanel" class="setup-panel">
+        <summary>
+          <span>Session conditions &amp; setup</span>
+          <span class="setup-optional">optional</span>
+        </summary>
+        <div class="setup-body">
+          <p class="setup-hint">Optional. Leave this blank and Save works the same way it does today. Values you add are shown next to lap-time changes as something that changed with the session. They are not treated as the cause.</p>
+          <div class="setup-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="setupCopyBtn">Copy last setup</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="setupClearBtn">Clear</button>
+          </div>
+          <p id="setupSource" class="setup-source" hidden></p>
+          <div id="setupError" class="setup-error" role="alert" hidden></div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="setupTrack">Track</label>
+              <input id="setupTrack" type="text" maxlength="80" autocomplete="off" placeholder="Track for this session">
+            </div>
+            <div class="form-group">
+              <label for="setupBike">Bike name</label>
+              <input id="setupBike" type="text" maxlength="80" autocomplete="off" placeholder="Used to find the last setup">
+            </div>
+          </div>
+
+          <div class="setup-units" aria-label="Display units">
+            <div class="unit-group" role="radiogroup" aria-label="Temperature unit">
+              <span class="unit-group-label">Temperature</span>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="temp" data-unit="C" role="radio" aria-checked="true">°C</button>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="temp" data-unit="F" role="radio" aria-checked="false">°F</button>
+            </div>
+            <div class="unit-group" role="radiogroup" aria-label="Pressure unit">
+              <span class="unit-group-label">Pressure</span>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="pressure" data-unit="psi" role="radio" aria-checked="true">psi</button>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="pressure" data-unit="kPa" role="radio" aria-checked="false">kPa</button>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="pressure" data-unit="bar" role="radio" aria-checked="false">bar</button>
+            </div>
+            <div class="unit-group" role="radiogroup" aria-label="Weight unit">
+              <span class="unit-group-label">Weight</span>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="weight" data-unit="kg" role="radio" aria-checked="true">kg</button>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="weight" data-unit="lb" role="radio" aria-checked="false">lb</button>
+            </div>
+            <div class="unit-group" role="radiogroup" aria-label="Fuel unit">
+              <span class="unit-group-label">Fuel</span>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="fuel" data-unit="pct" role="radio" aria-checked="true">%</button>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="fuel" data-unit="L" role="radio" aria-checked="false">L</button>
+            </div>
+          </div>
+          <p class="setup-hint" style="margin-top:-6px;">Units are remembered on this device. Speed stays km/h and lengths stay mm.</p>
+
+          <h4 class="setup-section">Conditions</h4>
+          <div class="setup-grid">
+            <div class="form-group">
+              <label for="setupSurface">Surface</label>
+              <select id="setupSurface" data-setup-key="surface">
+                <option value="">—</option>
+                <option value="dry">Dry</option>
+                <option value="damp">Damp</option>
+                <option value="wet">Wet</option>
+                <option value="green">Green</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="setupSessionType">Session type</label>
+              <select id="setupSessionType" data-setup-key="sessionType">
+                <option value="">—</option>
+                <option value="practice">Practice</option>
+                <option value="qualifying">Qualifying</option>
+                <option value="race">Race</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="setupTrackTemp">Track temp <span data-suffix="temp">°C</span></label>
+              <input id="setupTrackTemp" type="number" inputmode="decimal" data-setup-key="trackTempC">
+            </div>
+            <div class="form-group">
+              <label for="setupAirTemp">Air temp <span data-suffix="temp">°C</span></label>
+              <input id="setupAirTemp" type="number" inputmode="decimal" data-setup-key="airTempC">
+            </div>
+            <div class="form-group">
+              <label for="setupHumidity">Humidity %</label>
+              <input id="setupHumidity" type="number" inputmode="decimal" min="0" max="100" step="1" data-setup-key="humidityPct">
+            </div>
+            <div class="form-group">
+              <label for="setupWind">Wind km/h</label>
+              <input id="setupWind" type="number" inputmode="decimal" min="0" max="120" step="0.1" data-setup-key="windKph">
+            </div>
+          </div>
+
+          <h4 class="setup-section">Tires</h4>
+          <div class="setup-grid">
+            <div class="form-group">
+              <label for="setupTireBrand">Brand</label>
+              <input id="setupTireBrand" type="text" maxlength="64" autocomplete="off" data-setup-key="brand">
+            </div>
+            <div class="form-group">
+              <label for="setupTireCompound">Compound</label>
+              <input id="setupTireCompound" type="text" maxlength="64" autocomplete="off" data-setup-key="compound">
+            </div>
+            <div class="form-group">
+              <label for="setupHeatCycles">Heat cycles</label>
+              <input id="setupHeatCycles" type="number" inputmode="numeric" min="0" max="40" step="1" data-setup-key="ageHeatCycles">
+            </div>
+            <div class="setup-span">
+              <p class="setup-subhead">Front</p>
+              <div class="setup-grid">
+                <div class="form-group">
+                  <label for="setupFrontCold">Cold <span data-suffix="pressure">psi</span></label>
+                  <input id="setupFrontCold" type="number" inputmode="decimal" data-setup-key="frontColdPsi">
+                </div>
+                <div class="form-group">
+                  <label for="setupFrontHot">Hot <span data-suffix="pressure">psi</span></label>
+                  <input id="setupFrontHot" type="number" inputmode="decimal" data-setup-key="frontHotPsi">
+                </div>
+              </div>
+            </div>
+            <div class="setup-span">
+              <p class="setup-subhead">Rear</p>
+              <div class="setup-grid">
+                <div class="form-group">
+                  <label for="setupRearCold">Cold <span data-suffix="pressure">psi</span></label>
+                  <input id="setupRearCold" type="number" inputmode="decimal" data-setup-key="rearColdPsi">
+                </div>
+                <div class="form-group">
+                  <label for="setupRearHot">Hot <span data-suffix="pressure">psi</span></label>
+                  <input id="setupRearHot" type="number" inputmode="decimal" data-setup-key="rearHotPsi">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <h4 class="setup-section">Bike</h4>
+          <div class="setup-grid">
+            <div class="form-group">
+              <label for="setupFuel">Fuel <span data-suffix="fuel">%</span></label>
+              <input id="setupFuel" type="number" inputmode="decimal" data-setup-key="fuelPct">
+            </div>
+            <div class="form-group" id="setupFuelCapacityWrap" hidden>
+              <label for="setupFuelCapacity">Tank capacity L</label>
+              <input id="setupFuelCapacity" type="number" inputmode="decimal" min="1" max="40" step="0.1" placeholder="1–40">
+            </div>
+            <div class="form-group">
+              <label for="setupFuelType">Fuel type</label>
+              <input id="setupFuelType" type="text" maxlength="64" autocomplete="off" data-setup-key="fuelType">
+            </div>
+            <div class="form-group">
+              <label for="setupEngineTemp">Engine temp <span data-suffix="temp">°C</span></label>
+              <input id="setupEngineTemp" type="number" inputmode="decimal" data-setup-key="engineTempC">
+            </div>
+            <div class="form-group">
+              <label for="setupEngineMap">Engine map</label>
+              <input id="setupEngineMap" type="text" maxlength="64" autocomplete="off" data-setup-key="engineMap">
+            </div>
+            <div class="form-group">
+              <label for="setupRideFront">Ride height front mm</label>
+              <input id="setupRideFront" type="number" inputmode="decimal" min="-50" max="400" step="0.1" data-setup-key="rideFront">
+            </div>
+            <div class="form-group">
+              <label for="setupRideRear">Ride height rear mm</label>
+              <input id="setupRideRear" type="number" inputmode="decimal" min="-50" max="400" step="0.1" data-setup-key="rideRear">
+            </div>
+            <div class="form-group">
+              <label for="setupGearFront">Front sprocket teeth</label>
+              <input id="setupGearFront" type="number" inputmode="numeric" min="8" max="30" step="1" data-setup-key="gearFront">
+            </div>
+            <div class="form-group">
+              <label for="setupGearRear">Rear sprocket teeth</label>
+              <input id="setupGearRear" type="number" inputmode="numeric" min="20" max="90" step="1" data-setup-key="gearRear">
+            </div>
+            <div class="setup-span">
+              <p class="setup-subhead">Front suspension</p>
+              <div class="setup-triple">
+                <div class="form-group">
+                  <label for="setupSusFrontPreload">Preload</label>
+                  <input id="setupSusFrontPreload" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susFrontPreload">
+                </div>
+                <div class="form-group">
+                  <label for="setupSusFrontComp">Compression</label>
+                  <input id="setupSusFrontComp" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susFrontCompression">
+                </div>
+                <div class="form-group">
+                  <label for="setupSusFrontRebound">Rebound</label>
+                  <input id="setupSusFrontRebound" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susFrontRebound">
+                </div>
+              </div>
+            </div>
+            <div class="setup-span">
+              <p class="setup-subhead">Rear suspension</p>
+              <div class="setup-triple">
+                <div class="form-group">
+                  <label for="setupSusRearPreload">Preload</label>
+                  <input id="setupSusRearPreload" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susRearPreload">
+                </div>
+                <div class="form-group">
+                  <label for="setupSusRearComp">Compression</label>
+                  <input id="setupSusRearComp" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susRearCompression">
+                </div>
+                <div class="form-group">
+                  <label for="setupSusRearRebound">Rebound</label>
+                  <input id="setupSusRearRebound" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susRearRebound">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <h4 class="setup-section">Rider</h4>
+          <div class="setup-grid">
+            <div class="form-group">
+              <label for="setupWeight">Weight <span data-suffix="weight">kg</span></label>
+              <input id="setupWeight" type="number" inputmode="decimal" data-setup-key="weightKg">
+            </div>
+            <div class="form-group">
+              <label for="setupRating">Rating 1–5</label>
+              <input id="setupRating" type="number" inputmode="numeric" min="1" max="5" step="1" data-setup-key="rating">
+            </div>
+            <div class="form-group setup-span">
+              <label for="setupNotes">Notes</label>
+              <textarea id="setupNotes" maxlength="500" rows="3" data-setup-key="notes" placeholder="Optional. 500 characters max."></textarea>
+            </div>
+          </div>
+        </div>
+      </details>
+      <div class="setup-save-row">
+        <button type="button" class="btn btn-primary btn-sm" id="saveSessionBtn" onclick="saveSession()">💾 Save Session</button>
+        <p class="setup-save-note">Leave the panel blank to save this session the same way as before.</p>
+      </div>
     </div>
   </div>
 </div>
@@ -416,6 +678,7 @@
       <div class="detail-title">
         <h2 id="detailTrack">Session Detail</h2>
         <p id="detailMeta" class="text-muted"></p>
+        <div id="detailSetupChips" class="setup-chips" hidden></div>
       </div>
       <div class="detail-actions">
         <button class="btn btn-secondary btn-sm" onclick="downloadSessionPDF()">⬇ PDF Report</button>
@@ -887,6 +1150,7 @@
 <div id="toast"></div>
 
 <script src="config.js"></script>
+<script src="setup.js"></script>
 <script>
 // ── Config ─────────────────────────────────────────────────────────────────
 // API base resolved in config.js. Production and *.vercel.app previews use the Railway API unless overridden.
@@ -1983,9 +2247,9 @@ function sessionRow(s) {
   lapsCell.appendChild(lapBadge(s.lapCount || s.analysisData?.laps?.length));
   const action = document.createElement('td');
   const when = sessionDateKey(s);
-  tr.append(
+    tr.append(
     td(when ? new Date(when + 'T12:00:00').toLocaleDateString() : (s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '—')),
-    td(s.track || '—'),
+    trackCell(s),
     td(s.bike || '—'),
     td(sessionBestText(s), 'text-accent fw-700'),
     td(sessionSpeedText(s)),
@@ -2043,6 +2307,7 @@ function showDetail(id, session) {
   detailChart = new Chart(ctx, buildSpeedChart(laps));
   renderCoaching(analysis, 'detailCoaching');
   renderTrackMap(analysis);
+  renderDetailSetup(session);
   showPage('detail');
 }
 
@@ -2176,6 +2441,7 @@ function renderUploadResult(a, fileName) {
   if (uploadChart) uploadChart.destroy();
   uploadChart = new Chart(document.getElementById('uploadChart').getContext('2d'), buildSpeedChart(laps));
   renderCoaching(a, 'uploadCoaching');
+  resetSetupForm();
   document.getElementById('analysisResult').style.display = 'block';
   document.getElementById('analysisResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
   dropZone.querySelector('h3').textContent = '✅ Analysis complete — drop another file to replace';
@@ -2390,8 +2656,17 @@ function renderThroughTheDay(parent, through) {
     const row = document.createElement('div');
     row.style.color = faster ? 'var(--green)' : 'var(--muted)';
     const who = step.name ? ' · ' + step.name : '';
-    row.textContent = 'Session ' + (step.order || '') + who + ': ' + Math.abs(delta).toFixed(2) + 's ' +
-      (faster ? 'faster' : 'slower') + ' than the previous session';
+    row.appendChild(document.createTextNode(
+      'Session ' + (step.order || '') + who + ': ' + Math.abs(delta).toFixed(2) + 's ' +
+      (faster ? 'faster' : 'slower') + ' than the previous session'
+    ));
+    const clause = setupDiffText(step && step.setupDiff);
+    if (clause) {
+      const extra = document.createElement('span');
+      extra.className = 'setup-diff';
+      extra.textContent = ' | ' + clause;
+      row.appendChild(extra);
+    }
     list.appendChild(row);
   });
   parent.appendChild(list);
@@ -2539,7 +2814,7 @@ function renderDayGroups(tbody, multiDates) {
       const childAction = document.createElement('td');
       child.append(
         when,
-        td(s.track || '—'),
+        trackCell(s),
         td(s.bike || '—'),
         td(lapBest > 0 ? formatTime(lapBest) : '—', 'text-accent fw-700'),
         td(spd > 0 ? spd + ' km/h' : '—'),
@@ -2558,6 +2833,375 @@ function toggleDayGroup(date) {
   });
 }
 
+// ── Optional session setup ───────────────────────────────────────────────────
+// Blank panel: sessionSaveBody omits setup and bike, and track matches the
+// pre-setup save. Responses are canonical; the form and day summary convert
+// them into the units stored on this browser.
+const SETUP_UNITS_KEY = 'mtiq_setup_units';
+// True when the fuel input is already liters. Until then the number is a percent,
+// even if the rider has selected liters and is still typing the tank size.
+let setupFuelIsLiters = false;
+let setupFuelCapacityCommitted = null;
+
+function loadSetupUnits() {
+  if (!window.MtiqSetup) {
+    return { temp: 'C', pressure: 'psi', weight: 'kg', speed: 'km/h', length: 'mm', fuel: 'pct', fuelCapacityL: null };
+  }
+  try {
+    return MtiqSetup.sanitizeUnits(JSON.parse(localStorage.getItem(SETUP_UNITS_KEY) || 'null'));
+  } catch (_) {
+    return MtiqSetup.defaultUnits();
+  }
+}
+
+function saveSetupUnits(units) {
+  try { localStorage.setItem(SETUP_UNITS_KEY, JSON.stringify(units)); } catch (_) {}
+}
+
+function readSetupUnitsFromForm() {
+  const units = loadSetupUnits();
+  document.querySelectorAll('[data-setup-unit][aria-checked="true"]').forEach((btn) => {
+    units[btn.getAttribute('data-dim')] = btn.getAttribute('data-unit');
+  });
+  const cap = document.getElementById('setupFuelCapacity');
+  if (cap) units.fuelCapacityL = cap.value === '' ? null : cap.value;
+  return window.MtiqSetup ? MtiqSetup.sanitizeUnits(units) : units;
+}
+
+function readSetupValues() {
+  const values = {};
+  document.querySelectorAll('[data-setup-key]').forEach((input) => {
+    values[input.getAttribute('data-setup-key')] = input.value;
+  });
+  return values;
+}
+
+function writeSetupValues(values) {
+  if (!values) return;
+  document.querySelectorAll('[data-setup-key]').forEach((input) => {
+    const key = input.getAttribute('data-setup-key');
+    if (!Object.prototype.hasOwnProperty.call(values, key)) return;
+    input.value = values[key] == null ? '' : String(values[key]);
+  });
+}
+
+function paintSetupUnits(units) {
+  document.querySelectorAll('[data-setup-unit]').forEach((btn) => {
+    const on = btn.getAttribute('data-unit') === units[btn.getAttribute('data-dim')];
+    btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    btn.classList.toggle('is-on', on);
+  });
+  if (window.MtiqSetup) {
+    document.querySelectorAll('[data-suffix]').forEach((el) => {
+      const dim = el.getAttribute('data-suffix');
+      if (dim === 'fuel' && units.fuel === 'L' && !setupFuelIsLiters) el.textContent = '%';
+      else el.textContent = MtiqSetup.displayUnitSymbol(dim, units);
+    });
+    document.querySelectorAll('[data-setup-key]').forEach((input) => {
+      const field = MtiqSetup.FIELD_BY_KEY[input.getAttribute('data-setup-key')];
+      const bounds = MtiqSetup.inputBounds(field, units);
+      if (!bounds) return;
+      if (bounds.min != null) input.min = String(bounds.min);
+      if (bounds.max != null) input.max = String(bounds.max);
+      if (bounds.step != null) input.step = String(bounds.step);
+    });
+  }
+  const capWrap = document.getElementById('setupFuelCapacityWrap');
+  if (capWrap) capWrap.hidden = units.fuel !== 'L';
+}
+
+function showSetupError(msg) {
+  const el = document.getElementById('setupError');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.hidden = !msg;
+  if (!msg) return;
+  const panel = document.getElementById('setupPanel');
+  if (panel) panel.open = true;
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function clearSetupError() {
+  const el = document.getElementById('setupError');
+  if (!el) return;
+  el.textContent = '';
+  el.hidden = true;
+}
+
+function showSetupStatus(msg) {
+  const el = document.getElementById('setupSource');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+
+function defaultSessionTrack() {
+  const name = currentAnalysis && currentAnalysis.summary && currentAnalysis.summary.trackName;
+  return name || 'Session';
+}
+
+function sessionTrackForSave() {
+  const el = document.getElementById('setupTrack');
+  const entered = el ? el.value.trim() : '';
+  return entered || defaultSessionTrack();
+}
+
+function sessionBikeForSave() {
+  const el = document.getElementById('setupBike');
+  return el ? el.value.trim() : '';
+}
+
+function alignFuelWithUnits() {
+  if (!window.MtiqSetup) return readSetupUnitsFromForm();
+  const units = readSetupUnitsFromForm();
+  if (units.fuel === 'L' && units.fuelCapacityL != null && !setupFuelIsLiters) {
+    const values = readSetupValues();
+    const n = MtiqSetup.finiteNumber(values.fuelPct);
+    if (n != null) {
+      values.fuelPct = MtiqSetup.trimNum((n / 100) * units.fuelCapacityL, 2);
+      writeSetupValues(values);
+    }
+    setupFuelIsLiters = true;
+  }
+  return readSetupUnitsFromForm();
+}
+
+function sessionSaveBody() {
+  const body = {
+    track: sessionTrackForSave(),
+    date: sessionDayForSave(currentAnalysis),
+    csvContent: (currentAnalysis && currentAnalysis.rawText) || ''
+  };
+  const bike = sessionBikeForSave();
+  if (bike) body.bike = bike;
+  if (!window.MtiqSetup) return { body: body, error: null };
+  const units = alignFuelWithUnits();
+  const built = MtiqSetup.buildSetupPayload(readSetupValues(), units);
+  if (built.error) return { body: null, error: built.error };
+  if (built.setup) body.setup = built.setup;
+  return { body: body, error: null };
+}
+
+function changeSetupUnit(dim, unit) {
+  if (!window.MtiqSetup) return;
+  const displayed = readSetupUnitsFromForm();
+  if (displayed[dim] === unit) return;
+  const from = Object.assign({}, displayed);
+  if (!setupFuelIsLiters) from.fuel = 'pct';
+  const to = MtiqSetup.sanitizeUnits(Object.assign({}, displayed, (function () {
+    const patch = {};
+    patch[dim] = unit;
+    return patch;
+  })()));
+  const capEl = document.getElementById('setupFuelCapacity');
+  if (capEl && capEl.value !== '') to.fuelCapacityL = MtiqSetup.finiteNumber(capEl.value);
+  const safeTo = MtiqSetup.sanitizeUnits(to);
+  const converted = MtiqSetup.convertFormValues(readSetupValues(), from, safeTo);
+  writeSetupValues(converted.values);
+  setupFuelIsLiters = safeTo.fuel === 'L' && safeTo.fuelCapacityL != null && !converted.fuelPending;
+  paintSetupUnits(safeTo);
+  saveSetupUnits(safeTo);
+  clearSetupError();
+  if (dim === 'fuel' && unit === 'L' && safeTo.fuelCapacityL == null) {
+    showSetupStatus('Enter tank capacity (1–40 L) to use liters. Fuel stays in percent until then.');
+  }
+}
+
+function onFuelCapacityInput() {
+  if (!window.MtiqSetup) return;
+  const units = readSetupUnitsFromForm();
+  saveSetupUnits(units);
+  paintSetupUnits(units);
+  clearSetupError();
+}
+
+function onFuelCapacityCommit() {
+  if (!window.MtiqSetup) return;
+  const units = readSetupUnitsFromForm();
+  const values = readSetupValues();
+  const n = MtiqSetup.finiteNumber(values.fuelPct);
+  if (units.fuel === 'L' && units.fuelCapacityL != null && !setupFuelIsLiters && n != null) {
+    values.fuelPct = MtiqSetup.trimNum((n / 100) * units.fuelCapacityL, 2);
+    writeSetupValues(values);
+    setupFuelIsLiters = true;
+  } else if (units.fuel === 'L' && units.fuelCapacityL == null && setupFuelIsLiters && setupFuelCapacityCommitted != null && n != null) {
+    values.fuelPct = MtiqSetup.trimNum((n / setupFuelCapacityCommitted) * 100, 2);
+    writeSetupValues(values);
+    setupFuelIsLiters = false;
+  } else if (units.fuelCapacityL == null) {
+    setupFuelIsLiters = false;
+  }
+  setupFuelCapacityCommitted = units.fuelCapacityL;
+  const next = readSetupUnitsFromForm();
+  saveSetupUnits(next);
+  paintSetupUnits(next);
+  clearSetupError();
+}
+
+function resetSetupForm() {
+  const panel = document.getElementById('setupPanel');
+  if (panel) panel.open = false;
+  document.querySelectorAll('[data-setup-key]').forEach((input) => { input.value = ''; });
+  const track = document.getElementById('setupTrack');
+  if (track) track.value = defaultSessionTrack();
+  const bike = document.getElementById('setupBike');
+  if (bike) bike.value = '';
+  clearSetupError();
+  showSetupStatus('');
+  const units = loadSetupUnits();
+  setupFuelCapacityCommitted = units.fuelCapacityL;
+  setupFuelIsLiters = units.fuel === 'L' && units.fuelCapacityL != null;
+  const cap = document.getElementById('setupFuelCapacity');
+  if (cap) cap.value = units.fuelCapacityL != null ? String(units.fuelCapacityL) : '';
+  paintSetupUnits(units);
+}
+
+function clearSetupFields() {
+  document.querySelectorAll('[data-setup-key]').forEach((input) => { input.value = ''; });
+  const units = readSetupUnitsFromForm();
+  setupFuelIsLiters = units.fuel === 'L' && units.fuelCapacityL != null;
+  setupFuelCapacityCommitted = units.fuelCapacityL;
+  paintSetupUnits(units);
+  clearSetupError();
+  showSetupStatus('Setup cleared.');
+  const panel = document.getElementById('setupPanel');
+  if (panel) panel.open = true;
+}
+
+function applyCanonicalSetup(setup) {
+  if (!window.MtiqSetup) return;
+  const units = readSetupUnitsFromForm();
+  const echoedCap = setup && setup.displayUnits && setup.displayUnits.fuelCapacityL;
+  if (units.fuel === 'L' && units.fuelCapacityL == null && echoedCap) {
+    units.fuelCapacityL = echoedCap;
+    const cap = document.getElementById('setupFuelCapacity');
+    if (cap) cap.value = String(echoedCap);
+    saveSetupUnits(MtiqSetup.sanitizeUnits(units));
+  }
+  const filled = MtiqSetup.canonicalToForm(setup, MtiqSetup.sanitizeUnits(units));
+  writeSetupValues(filled.values);
+  const painted = MtiqSetup.sanitizeUnits(units);
+  setupFuelIsLiters = painted.fuel === 'L' && painted.fuelCapacityL != null && !filled.fuelUnconverted;
+  setupFuelCapacityCommitted = painted.fuelCapacityL;
+  paintSetupUnits(painted);
+  return filled;
+}
+
+async function copyLastSetup() {
+  if (!currentUser) { toast('Sign in to copy a setup', 'info'); showPage('auth'); return; }
+  const btn = document.getElementById('setupCopyBtn');
+  const previousLabel = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Copying…'; }
+  clearSetupError();
+  try {
+    const params = new URLSearchParams();
+    const track = sessionTrackForSave();
+    const bike = sessionBikeForSave();
+    if (track) params.set('track', track);
+    if (bike) params.set('bike', bike);
+    const r = await apiFetch('/api/sessions/last-setup?' + params.toString(), { headers: authHeaders() });
+    if (r.status === 404) {
+      showSetupStatus('Copy last setup is not available on this server yet. You can enter conditions yourself, or save with the panel blank.');
+      return;
+    }
+    if (r.status === 401) { toast('Please sign in again', 'error'); showPage('auth'); return; }
+    const d = await readBody(r);
+    if (!r.ok) {
+      showSetupStatus((d && d.error) || 'Could not load the last setup.');
+      return;
+    }
+    if (!d || !d.setup || !d.matched) {
+      showSetupStatus('No previous setup to copy for this track and bike.');
+      return;
+    }
+    const applied = applyCanonicalSetup(d.setup);
+    const how = window.MtiqSetup ? MtiqSetup.matchLabel(d.matched) : '';
+    const where = [d.track, d.bike, d.date].filter(Boolean).join(' · ');
+    let copied = 'Copied from ' + (where || 'a previous session') + (how ? ' (' + how + ')' : '') + '. Edit or clear anything that does not apply.';
+    if (applied && applied.fuelUnconverted) copied += ' Fuel is still in percent until you enter tank capacity.';
+    showSetupStatus(copied);
+    const panel = document.getElementById('setupPanel');
+    if (panel) panel.open = true;
+  } catch (_) {
+    showSetupStatus('Could not reach the server to copy a setup.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = previousLabel; }
+  }
+}
+
+function initSetupPanel() {
+  const panel = document.getElementById('setupPanel');
+  if (!panel || panel.dataset.bound) return;
+  panel.dataset.bound = '1';
+  panel.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-setup-unit]');
+    if (!btn || !panel.contains(btn)) return;
+    changeSetupUnit(btn.getAttribute('data-dim'), btn.getAttribute('data-unit'));
+  });
+  const copyBtn = document.getElementById('setupCopyBtn');
+  const clearBtn = document.getElementById('setupClearBtn');
+  if (copyBtn) copyBtn.addEventListener('click', copyLastSetup);
+  if (clearBtn) clearBtn.addEventListener('click', clearSetupFields);
+  const cap = document.getElementById('setupFuelCapacity');
+  if (cap) {
+    cap.addEventListener('input', onFuelCapacityInput);
+    cap.addEventListener('change', onFuelCapacityCommit);
+  }
+  panel.addEventListener('input', clearSetupError);
+  const units = loadSetupUnits();
+  setupFuelCapacityCommitted = units.fuelCapacityL;
+  setupFuelIsLiters = units.fuel === 'L' && units.fuelCapacityL != null;
+  if (cap && units.fuelCapacityL != null) cap.value = String(units.fuelCapacityL);
+  paintSetupUnits(units);
+}
+
+function appendSetupChips(cell, session) {
+  if (!cell || !window.MtiqSetup || !session || !session.setup) return;
+  let labels = [];
+  try { labels = MtiqSetup.chipLabels(session.setup, loadSetupUnits()) || []; } catch (_) { return; }
+  if (!labels.length) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'setup-chips';
+  labels.forEach((text) => {
+    const chip = document.createElement('span');
+    chip.className = 'badge setup-chip';
+    chip.textContent = text;
+    wrap.appendChild(chip);
+  });
+  cell.appendChild(wrap);
+}
+
+function trackCell(session) {
+  const cell = document.createElement('td');
+  const name = document.createElement('div');
+  name.textContent = (session && session.track) || '—';
+  cell.appendChild(name);
+  appendSetupChips(cell, session);
+  return cell;
+}
+
+function renderDetailSetup(session) {
+  const el = document.getElementById('detailSetupChips');
+  if (!el) return;
+  el.replaceChildren();
+  if (!window.MtiqSetup || !session || !session.setup) { el.hidden = true; return; }
+  let labels = [];
+  try { labels = MtiqSetup.chipLabels(session.setup, loadSetupUnits()) || []; } catch (_) { labels = []; }
+  if (!labels.length) { el.hidden = true; return; }
+  labels.forEach((text) => {
+    const chip = document.createElement('span');
+    chip.className = 'badge setup-chip';
+    chip.textContent = text;
+    el.appendChild(chip);
+  });
+  el.hidden = false;
+}
+
+function setupDiffText(diff) {
+  if (!window.MtiqSetup || diff == null) return '';
+  try { return MtiqSetup.setupDiffClause(diff, loadSetupUnits()) || ''; } catch (_) { return ''; }
+}
+
 async function saveSession() {
   if (!currentAnalysis) return;
   if (!currentUser) { toast('Sign in to save sessions', 'info'); showPage('auth'); return; }
@@ -2573,18 +3217,20 @@ async function saveSession() {
       openPaywall({ code: 'out_of_credits', paywall: true }, 'save');
       return;
     }
-    const sessionDay = sessionDayForSave(currentAnalysis);
+    const prepared = sessionSaveBody();
+    if (prepared.error) { showSetupError(prepared.error); return; }
+    const sessionDay = prepared.body.date;
     const r = await fetch(API + '/api/sessions', {
       method: 'POST', headers: authHeaders(),
-      body: JSON.stringify({
-        track: currentAnalysis.summary?.trackName || 'Session',
-        date: sessionDay,
-        csvContent: currentAnalysis.rawText || ''
-      })
+      body: JSON.stringify(prepared.body)
     });
     if (r.status === 401) { toast('Please sign in again', 'error'); showPage('auth'); return; }
     const d = await readBody(r);
     if (r.status === 402) { openPaywall(d, 'save'); return; }
+    if (r.status === 400 && prepared.body.setup) {
+      showSetupError(d.error || 'Check the setup values and try again.');
+      return;
+    }
     if (r.ok && d.session) {
       currentSavedSessionId = d.session.id;
       if (d.entitlement) applyEntitlement(d.entitlement);
@@ -2721,15 +3367,17 @@ async function downloadPDF() {
     // Very old backends have no /api/report. Save (the credit), then prefer the
     // free report link. Only the missing-link case falls through to the generator.
     if (r.status === 404) {
+      const prepared = sessionSaveBody();
+      if (prepared.error) { showSetupError(prepared.error); return; }
       const saveR = await apiFetch('/api/sessions', {
         method: 'POST', headers: authHeaders(),
-        body: JSON.stringify({
-          track: currentAnalysis.summary?.trackName || 'Session',
-          date: sessionDayForSave(currentAnalysis),
-          csvContent: currentAnalysis.rawText || ''
-        })
+        body: JSON.stringify(prepared.body)
       });
       const saveD = await readBody(saveR);
+      if (saveR.status === 400 && prepared.body.setup) {
+        showSetupError(saveD.error || 'Check the setup values and try again.');
+        return;
+      }
       if (saveR.status === 402) { openPaywall(saveD, 'save'); return; }
       if (saveR.status === 401) { showPage('auth'); toast('Please sign in to download reports', 'info'); return; }
       if (!(saveR.ok && saveD.session && saveD.session.id)) {
@@ -3275,6 +3923,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadOAuthProviders();
   renderPlanPrices();
   checkUrlReset();
+  initSetupPanel();
   if (authToken) refreshEntitlement();
 });
 </script>
