@@ -650,7 +650,7 @@
     <section class="hero">
       <div class="hero-content">
         <h1 class="animate-fade-in-up">🏁 MotoTrackIQ</h1>
-        <p class="animate-fade-in-up delay-1">Your personal track day coach.<br>Upload your data. Get AI-powered insights. Go faster.</p>
+        <p class="animate-fade-in-up delay-1">Your track day analytics.<br>Upload your data. Get rule-based insights. Go faster.</p>
         <div class="hero-buttons animate-fade-in-up delay-2">
           <button class="hero-btn primary" onclick="showPage('dashboard')">🚀 Get Started</button>
           <button class="hero-btn secondary" onclick="showPage('equipment')">📷 See Equipment</button>
@@ -666,9 +666,9 @@
           <p>Upload your GoPro video and GPS data. See speed, lean angle, and throttle position overlaid on your laps.</p>
         </div>
         <div class="feature-card animate-fade-in-up delay-2">
-          <div class="feature-icon">🤖</div>
-          <h3>AI Coaching</h3>
-          <p>GPT-4 analyzes your laps and provides personalized feedback. Know exactly where to improve.</p>
+          <div class="feature-icon">📊</div>
+          <h3>Data-Driven Coaching</h3>
+          <p>Rule-based insights from your own laps. The notes are calculated from your data, not written by a language model.</p>
         </div>
         <div class="feature-card animate-fade-in-up delay-3">
           <div class="feature-icon">📊</div>
@@ -704,8 +704,8 @@
           <div class="stat-label">Lap Comparisons</div>
         </div>
         <div class="stat-item animate-fade-in-up delay-3">
-          <div class="stat-number">AI</div>
-          <div class="stat-label">Coaching Power</div>
+          <div class="stat-number">Rules</div>
+          <div class="stat-label">Insights from your data</div>
         </div>
       </div>
     </section>
@@ -910,7 +910,7 @@
       <div class="tabs">
         <div class="tab active" id="tab-laps" onclick="showDetailTab('laps')">Lap Times</div>
         <div class="tab" id="tab-compare" onclick="showDetailTab('compare')">Lap Comparison</div>
-        <div class="tab" id="tab-coach" onclick="showDetailTab('coach')">AI Coach</div>
+        <div class="tab" id="tab-coach" onclick="showDetailTab('coach')">Insights</div>
       </div>
 
       <!-- Lap Times Tab -->
@@ -949,11 +949,11 @@
         </div>
       </div>
 
-      <!-- AI Coach Tab -->
+      <!-- Rule-based insights tab -->
       <div id="detail-coach" style="display:none;">
         <div class="chart-container">
-          <div class="chart-title">🤖 AI Coaching Report</div>
-          <div id="aiReport"></div>
+          <div class="chart-title">📊 Rule-Based Insights</div>
+          <div id="insightReport"></div>
         </div>
       </div>
     </div>
@@ -967,7 +967,7 @@
       <div style="background: linear-gradient(135deg, #1a1a2e 0%, #0a0a0a 100%); padding: 30px; border-radius: 16px; border: 2px solid #ff6b35; margin-bottom: 40px;">
         <h3 style="color: #ff6b35; font-size: 1.5rem; margin-bottom: 15px;">🏁 Race Day Package Rentals</h3>
         <p style="color: #ccc; margin-bottom: 20px; line-height: 1.6;">
-          Don't have your own gear? Rent our professional track day equipment and get instant AI-powered analysis after your session.
+          Don't have your own gear? Rent our professional track day equipment and get instant data-driven analysis after your session.
         </p>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 25px;">
@@ -1113,7 +1113,7 @@
               <li>Export GPX from Racebox app</li>
               <li>Download video from GoPro</li>
               <li>Upload both to MotoTrack</li>
-              <li>Get your AI analysis!</li>
+              <li>Get your lap analysis!</li>
             </ul>
           </div>
         </div>
@@ -1158,7 +1158,7 @@
             <strong style="color: #ff6b35;">🏆 MotoTrack</strong>
             <ul style="margin-top: 10px; margin-left: 20px; color: #ccc; font-size: 13px; line-height: 1.8;">
               <li>✅ Cloud-based (any device)</li>
-              <li>✅ AI-powered coaching</li>
+              <li>✅ Data-driven coaching</li>
               <li>✅ Multi-source data</li>
               <li>✅ Video + GPX sync</li>
             </ul>
@@ -1167,7 +1167,7 @@
             <strong>RaceBox App</strong>
             <ul style="margin-top: 10px; margin-left: 20px; color: #ccc; font-size: 13px; line-height: 1.8;">
               <li>⚠️ Mobile only</li>
-              <li>❌ No AI coaching</li>
+              <li>❌ No data-driven coaching</li>
               <li>⚠️ Single device</li>
               <li>✅ Has video sync</li>
             </ul>
@@ -1176,7 +1176,7 @@
             <strong>Circuit Tools</strong>
             <ul style="margin-top: 10px; margin-left: 20px; color: #ccc; font-size: 13px; line-height: 1.8;">
               <li>❌ Desktop only</li>
-              <li>❌ No AI coaching</li>
+              <li>❌ No data-driven coaching</li>
               <li>⚠️ Single device</li>
               <li>⚠️ No video sync</li>
             </ul>
@@ -1185,7 +1185,7 @@
             <strong>Solo Moto Time</strong>
             <ul style="margin-top: 10px; margin-left: 20px; color: #ccc; font-size: 13px; line-height: 1.8;">
               <li>⚠️ Mobile only</li>
-              <li>❌ No AI coaching</li>
+              <li>❌ No data-driven coaching</li>
               <li>❌ Basic analytics</li>
               <li>⚠️ Limited features</li>
             </ul>
@@ -1246,7 +1246,7 @@
       { lap: 6, time: "1:25.678", delta: "+1.111", topSpeed: 265, fuel: "43%" }
     ];
 
-    const aiReport = `
+    const insightReport = `
       <p><strong>🏁 Lap Analysis Report</strong></p>
       <p style="margin-top: 15px;"><strong>Track:</strong> Canadian Tire Motorsports Park<br><strong>Best Lap:</strong> 1:24.567 (Lap 3)</p>
       <p style="margin-top: 20px;"><strong>📉 Time Lost:</strong></p>
@@ -1537,7 +1537,7 @@
         return `<div class="bar" style="height: ${height}px;"><span class="time-label">${lap.time}</span><span class="lap-num">L${lap.lap}</span></div>`;
       }).join('');
 
-      document.getElementById('aiReport').innerHTML = aiReport;
+      document.getElementById('insightReport').innerHTML = insightReport;
 
       // Set up comparison tab
       showDetailTab('laps');
@@ -2169,7 +2169,7 @@
         <div style="font-size: 48px; margin-bottom: 15px;">🏁</div>
         <h2 style="color: #ff6b35; font-size: 32px; margin-bottom: 10px;">MotoTrackIQ Beta Program</h2>
         <p style="color: #888; font-size: 16px; line-height: 1.6; max-width: 500px; margin: 0 auto;">
-          Be first to access AI-powered track day analysis. We're launching Summer 2026 - join the waitlist for early access, special pricing, and a free analysis of your first session.
+          Be first to access data-driven track day analysis. We're launching Summer 2026 - join the waitlist for early access, special pricing, and a free analysis of your first session.
         </p>
       </div>
 
@@ -2267,8 +2267,8 @@
       <!-- What's included -->
       <div style="margin-top: 30px; display:grid; grid-template-columns: repeat(3, 1fr); gap:15px;">
         <div style="background:#1a1a2e; padding:20px; border-radius:12px; text-align:center; border:1px solid #333;">
-          <div style="font-size:28px; margin-bottom:10px;">🤖</div>
-          <div style="color:#fff; font-weight:600; margin-bottom:5px;">AI Coaching</div>
+          <div style="font-size:28px; margin-bottom:10px;">📊</div>
+          <div style="color:#fff; font-weight:600; margin-bottom:5px;">Data-Driven Coaching</div>
           <div style="color:#888; font-size:13px;">Personalized tips from your lap data</div>
         </div>
         <div style="background:#1a1a2e; padding:20px; border-radius:12px; text-align:center; border:1px solid #333;">

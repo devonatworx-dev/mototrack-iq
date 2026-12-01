@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MotoTrackIQ — AI Track Day Analytics</title>
+  <title>MotoTrackIQ — Track Day Analytics</title>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
 <script defer src="/_vercel/insights/script.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -319,8 +319,8 @@
   <div class="hero">
     <img class="hero-logo" src="./logo.png" alt="MotoTrackIQ">
     <div class="beta-badge">Open signup · Ontario riders</div>
-    <h1>AI-Powered<br><span>Track Day Analytics</span></h1>
-    <p>Upload your raw session data in CSV format (RaceBox or any compatible lap timer). Get professional lap reports, speed traces, and AI coaching insights — built for riders who want to go faster.</p>
+    <h1>Data-Driven<br><span>Track Day Analytics</span></h1>
+    <p>Upload your raw session data in CSV format (RaceBox or any compatible lap timer). Get professional lap reports, speed traces, and rule-based insights from your own laps — built for riders who want to go faster.</p>
     <div class="hero-actions">
       <button class="btn btn-primary" style="font-size:1rem; padding:16px 32px;" onclick="showPage('auth'); switchTab('register')">Create your account</button>
       <button class="btn btn-secondary" style="font-size:1rem; padding:16px 32px;" onclick="showPage('demo')">🎬 See Demo</button>
@@ -333,7 +333,7 @@
       <div class="feature-card">
         <div class="feature-icon">📄</div>
         <h3>Professional Reports</h3>
-        <p>Downloadable PDF with lap breakdown, speed analysis, and coaching notes.</p>
+        <p>Downloadable PDF with lap breakdown, speed analysis, and rule-based notes.</p>
       </div>
       <div class="feature-card">
         <div class="feature-icon">📈</div>
@@ -350,8 +350,8 @@
     <p class="section-label">How It Works</p>
     <div class="steps">
       <div class="step"><div class="step-num">1</div><h4>Upload CSV</h4><p>Export your raw data from RaceBox (or a compatible lap timer) and drag it in.</p></div>
-      <div class="step"><div class="step-num">2</div><h4>AI Analysis</h4><p>Lap detection, speed trace, sector analysis — all automatic.</p></div>
-      <div class="step"><div class="step-num">3</div><h4>Download Report</h4><p>Get a professional PDF ready for debrief or coaching.</p></div>
+      <div class="step"><div class="step-num">2</div><h4>Smart Analytics</h4><p>Lap detection, speed trace, and sector analysis from your own file — all automatic.</p></div>
+      <div class="step"><div class="step-num">3</div><h4>Download Report</h4><p>Get a professional PDF ready for your debrief.</p></div>
     </div>
     <hr class="divider" style="margin: 50px 0 30px;">
     <div style="text-align:center; padding-bottom:40px;">
@@ -765,10 +765,10 @@
       <p style="font-size:12px; color:var(--muted); margin-top:12px;">Best three sectors combined = a <strong style="color:#e2e8f0;">2:47.32</strong> theoretical best — 0.20s already within reach on pure consistency.</p>
     </div>
 
-    <!-- AI Insights -->
+    <!-- Rule-based insights -->
     <div class="card" style="margin-bottom:40px;">
-      <h4 style="margin-bottom:6px;">🤖 AI Coaching Summary</h4>
-      <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">Auto-generated from this session — no coach required.</p>
+      <h4 style="margin-bottom:6px;">📊 Data-Driven Coaching Summary</h4>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">Rule-based notes from this session's own lap data. Nothing is sent to an outside model.</p>
       <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px;">
         <div style="background:var(--card2); border-radius:10px; padding:18px; border-left:3px solid #f97316;">
           <div style="font-size:.8rem; color:#f97316; font-weight:700; text-transform:uppercase; letter-spacing:.8px; margin-bottom:8px;">🔥 Strength</div>
@@ -783,7 +783,7 @@
           <p style="font-size:14px; line-height:1.6;">Your slowest point is the tightest hairpin on the map — every km/h of minimum corner speed there compounds down the following straight. A later brake and earlier throttle pickup is the clearest place to find your next tenths.</p>
         </div>
       </div>
-      <p style="font-size:12px; color:var(--muted); margin-top:16px; line-height:1.6;">The full report goes deeper — corner-by-corner entry/apex/exit speeds, lean-angle traces, braking &amp; acceleration G, sector splits, and a lap-by-lap coaching breakdown across all 20 named turns. <strong style="color:#94a3b8;">Available to riders on the platform.</strong></p>
+      <p style="font-size:12px; color:var(--muted); margin-top:16px; line-height:1.6;">The full report goes deeper — corner-by-corner entry/apex/exit speeds, lean-angle traces, braking &amp; acceleration G, sector splits, and a lap-by-lap breakdown across all 20 named turns. <strong style="color:#94a3b8;">Available to riders on the platform.</strong></p>
     </div>
 
     <div style="text-align:center; padding-bottom:50px;">
@@ -2447,7 +2447,7 @@ function renderUploadResult(a, fileName) {
   dropZone.querySelector('h3').textContent = '✅ Analysis complete — drop another file to replace';
 }
 
-// Render AI coaching notes (from analysis.coaching) into a container.
+// Render rule-based insight notes (from analysis.coaching) into a container.
 function renderCoaching(a, containerId) {
   const el = document.getElementById(containerId);
   if (!el) return;
@@ -2459,7 +2459,7 @@ function renderCoaching(a, containerId) {
       <div style="color:var(--muted);font-size:13px;line-height:1.6;">${escapeHtml(n.text || '')}</div>
     </div>`).join('');
   el.innerHTML = `
-    <h4 style="margin-bottom:6px;font-size:.9rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;">🧠 AI Coaching Notes</h4>
+    <h4 style="margin-bottom:6px;font-size:.9rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;">Rule-based insights</h4>
     ${c.summary ? `<p style="color:var(--muted);font-size:13px;margin-bottom:14px;font-style:italic;">${escapeHtml(c.summary)}</p>` : ''}
     ${notes}`;
 }
