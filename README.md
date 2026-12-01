@@ -1,5 +1,5 @@
 # mototrack-iq
-AI-powered track day analytics platform
+Data-driven track day analytics. Lap reports and rule-based insights are calculated from the rider's own session file.
 
 ## Features
 - GPX file upload and parsing with lap detection
@@ -21,7 +21,7 @@ AI-powered track day analytics platform
 - Connect to real backend database (Supabase/Firebase)
 - Add video processing and analysis pipeline
 - Implement cloud storage for user data
-- Add AI-powered coaching reports
+- Session reports include rule-based insights from the rider's own data
 - Enable social sharing of lap times and analyses
 
 ## Production source

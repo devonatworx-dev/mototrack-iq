@@ -27,10 +27,9 @@
     .delta.slow { color: #ef4444; }
     .ideal-lap { background: linear-gradient(135deg, #22c55e20, #0a0a0a); border-color: #22c55e; }
     
-    /* AI Coach Section */
-    .ai-coach { background: linear-gradient(135deg, #1a1a2e 0%, #0a0a0a 100%); border: 2px solid #ff6b35; }
-    .ai-coach h2 { color: #ff6b35; display: flex; align-items: center; gap: 10px; }
-    .ai-coach h2::before { content: "🤖"; }
+    /* Rule-based insight section */
+    .insight-card { background: linear-gradient(135deg, #1a1a2e 0%, #0a0a0a 100%); border: 2px solid #ff6b35; }
+    .insight-card h2 { color: #ff6b35; display: flex; align-items: center; gap: 10px; }
     .coach-insight { background: #252535; padding: 15px; border-radius: 8px; margin: 10px 0; border-left: 3px solid #ff6b35; }
     .coach-insight h4 { color: #ff6b35; margin-bottom: 8px; font-size: 1rem; }
     .coach-insight p { color: #ccc; line-height: 1.6; }
@@ -77,9 +76,9 @@
       <button class="btn">Choose File</button>
     </div>
     
-    <!-- AI Coach Summary -->
-    <div class="card ai-coach" style="margin-bottom: 30px;">
-      <h2>🤖 AI Coach Summary</h2>
+    <!-- Rule-based insights -->
+    <div class="card insight-card" style="margin-bottom: 30px;">
+      <h2>📊 Rule-Based Insights</h2>
       <div style="margin-bottom: 20px;">
         <span class="score-badge score-positive">154 pts</span>
         <span style="color: #888; margin-left: 15px;">Overall Performance Score</span>
