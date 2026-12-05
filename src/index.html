@@ -173,7 +173,13 @@
     .drop-zone .dz-icon { font-size: 3rem; margin-bottom: 16px; }
     .drop-zone h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
     .drop-zone p { font-size: 13px; color: var(--muted); }
-    #fileInput { display: none; }
+    /* Kept out of the drop zone and off-screen. display:none breaks a second
+       pick on some phones, and a file input inside the clickable zone reopens
+       the dialog when its click bubbles. */
+    #fileInput {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
     .analysis-result { display: none; }
     .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0; }
     .stat-box { background: var(--card2); border-radius: 10px; padding: 18px; text-align: center; }
@@ -375,14 +381,15 @@
     <p class="text-muted" style="margin-bottom:8px; font-size:14px;">Accepts RaceBox CSV or GPX exports · Max 50MB</p>
     <p class="text-muted" style="margin-bottom:28px; font-size:13px;">One credit covers one session: saving it and the PDF. Downloading that PDF again is free.</p>
 
+    <input type="file" id="fileInput" accept=".csv,.gpx" aria-label="Session CSV or GPX" tabindex="-1">
     <div class="card">
-      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
-        <input type="file" id="fileInput" accept=".csv,.gpx" onchange="handleFileSelect(this.files[0])">
+      <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Choose a CSV or GPX file">
         <div class="dz-icon">📂</div>
         <h3>Drop your CSV or GPX here</h3>
         <p>or click to browse · RaceBox CSV &amp; GPX track files supported</p>
       </div>
     </div>
+    <p id="uploadError" class="setup-error" role="alert" hidden></p>
 
     <div class="card analysis-result" id="analysisResult">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
@@ -391,7 +398,7 @@
           <p id="sessionDate" style="color:var(--muted); font-size:13px; margin-top:4px;"></p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPDF()">⬇ Download PDF</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="downloadPdfBtn" onclick="downloadPDF()">⬇ Download PDF</button>
         </div>
       </div>
 
@@ -1231,7 +1238,7 @@ async function readJson(res) {
 
 /** Fetch from the facade when it handles this path, else from production. */
 async function apiFetch(pathname, opts = {}) {
-  const o = opts || {};
+  const o = Object.assign({ cache: 'no-store' }, opts || {});
   if (facadeApplies(pathname)) {
     try {
       const r = await fetch(FACADE + pathname, o);
@@ -1253,6 +1260,10 @@ let currentAnalysis = null;
 let currentSessionId = null;
 // Set when this upload has already been saved, so a later PDF click is a free re-download.
 let currentSavedSessionId = null;
+// True only while an analyze or save request is on the wire. Cleared on success and failure.
+let analyzeInFlight = false;
+let saveInFlight = false;
+let pdfInFlight = false;
 // Latest GET /api/sessions/entitlement. reportCredits is the flexible Single
 // balance only. Uploads are gated on canGenerate, which is also true when an
 // Event or Season pass can pay. Null until that route answers (older servers).
@@ -1339,7 +1350,7 @@ function applyEntitlement(ent) {
 async function refreshEntitlement() {
   if (!authToken) { currentEntitlement = null; entitlementState = 'unknown'; renderAccountCredits(); return null; }
   try {
-    const r = await fetch(API + '/api/sessions/entitlement', { headers: authHeaders() });
+    const r = await fetch(API + '/api/sessions/entitlement', { cache: 'no-store', headers: authHeaders() });
     if (r.status === 404) { entitlementState = 'unsupported'; renderAccountCredits(); return currentEntitlement; }
     if (!r.ok) return currentEntitlement;
     const d = await readBody(r);
@@ -2394,47 +2405,158 @@ function renderTrackMap(analysis) {
 
 // ── Upload ───────────────────────────────────────────────────────────────────
 const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+function resetFileInput() {
+  // Empty the control after every pick. Otherwise the next selection of the
+  // same filename (RaceBox often reuses one name) does not fire change, and
+  // the previous file stays selected with no error.
+  if (fileInput) fileInput.value = '';
+}
+
+function setDropTitle(text) {
+  const h3 = dropZone && dropZone.querySelector('h3');
+  if (h3) h3.textContent = text;
+}
+
+function showUploadError(msg) {
+  const el = document.getElementById('uploadError');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.hidden = !msg;
+  if (msg) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function clearUploadError() {
+  showUploadError('');
+}
+
+// Server JSON, or a short plain-text body. HTML error pages stay off the screen.
+function failureReason(body, status, fallback) {
+  let pick = null;
+  let raw = '';
+  if (body && typeof body === 'object' && (Object.prototype.hasOwnProperty.call(body, 'isJson') || Object.prototype.hasOwnProperty.call(body, 'raw'))) {
+    if (body.data && typeof body.data === 'object') pick = body.data;
+    if (typeof body.raw === 'string') raw = body.raw.trim();
+  } else if (body && typeof body === 'object') {
+    pick = body;
+  } else if (typeof body === 'string') {
+    raw = body.trim();
+  }
+  if (pick) {
+    const msg = [pick.error, pick.message, pick.reason, pick.detail].find((v) => typeof v === 'string' && v.trim());
+    if (msg) return msg.trim();
+  }
+  if (raw && raw.charAt(0) !== '<') return raw.slice(0, 280);
+  if (status === 413) return 'This file is too large to upload.';
+  if (status === 429) return 'Too many attempts. Wait a moment, then try the next file.';
+  const base = fallback || 'Upload failed';
+  return status ? base + ' (' + status + ')' : base;
+}
+
+function uploadBusy() {
+  return analyzeInFlight || saveInFlight || pdfInFlight;
+}
+
+function openFilePicker() {
+  if (!fileInput) return;
+  if (uploadBusy()) {
+    toast('An upload is already in progress.', 'info');
+    return;
+  }
+  resetFileInput();
+  fileInput.click();
+}
+
+dropZone.addEventListener('click', openFilePicker);
+dropZone.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  openFilePicker();
+});
+fileInput.addEventListener('click', (e) => e.stopPropagation());
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files && fileInput.files[0];
+  resetFileInput();
+  if (file) handleFileSelect(file);
+});
 dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
-dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); const f = e.dataTransfer.files[0]; if (f) handleFileSelect(f); });
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  resetFileInput();
+  if (f) handleFileSelect(f);
+});
+
+function releaseSaveButton() {
+  const btn = document.getElementById('saveSessionBtn');
+  if (!btn || saveInFlight) return;
+  btn.disabled = !!analyzeInFlight;
+  if (!analyzeInFlight) btn.textContent = '💾 Save Session';
+}
 
 async function handleFileSelect(file) {
+  resetFileInput();
   if (!file) return;
-  const text = await file.text();
-  currentSavedSessionId = null;
-  dropZone.querySelector('h3').textContent = '⏳ Analysing ' + file.name + '...';
+  if (uploadBusy()) {
+    toast('An upload is already in progress.', 'info');
+    return;
+  }
+  analyzeInFlight = true;
+  clearUploadError();
+  const saveBtn = document.getElementById('saveSessionBtn');
+  if (saveBtn) saveBtn.disabled = true;
+  setDropTitle('⏳ Analysing ' + file.name + '...');
 
   try {
+    const text = await file.text();
     if (authToken) await refreshEntitlement();
     if (generationBlocked()) {
       openPaywall({ code: 'out_of_credits', paywall: true }, 'analyze');
-      dropZone.querySelector('h3').textContent = 'Drop your CSV or GPX here';
+      setDropTitle('Drop your CSV or GPX here');
       return;
     }
     const form = new FormData();
     form.append('file', new Blob([text], { type: 'text/csv' }), file.name);
-    const r = await apiFetch('/api/analyze', { method: 'POST', body: form,
-      headers: authToken ? { 'Authorization': 'Bearer ' + authToken } : {} });
+    const r = await apiFetch('/api/analyze', {
+      method: 'POST',
+      body: form,
+      cache: 'no-store',
+      headers: authToken ? { 'Authorization': 'Bearer ' + authToken } : {}
+    });
+    const parsed = await readJson(r);
     if (r.status === 402) {
-      openPaywall(await readBody(r), 'analyze');
-      dropZone.querySelector('h3').textContent = 'Drop your CSV or GPX here';
+      openPaywall((parsed && parsed.data) || {}, 'analyze');
+      setDropTitle('Drop your CSV or GPX here');
+      if (authToken) await refreshEntitlement();
       return;
     }
     if (r.status === 401) {
       showPage('auth');
       toast('Please sign in to analyse a session', 'info');
-      dropZone.querySelector('h3').textContent = 'Drop your CSV or GPX here';
+      setDropTitle('Drop your CSV or GPX here');
       return;
     }
-    const d = await readBody(r);
-    if (!r.ok) throw new Error(d.error || ('Analysis failed (' + r.status + ')'));
-    const analysis = d.data || d;
-    if (!analysis || typeof analysis !== 'object') throw new Error('Analysis failed');
+    if (!r.ok) throw new Error(failureReason(parsed, r.status, 'Analysis failed'));
+    const body = (parsed && parsed.data) || {};
+    const analysis = body.data || body;
+    if (!analysis || typeof analysis !== 'object' || Array.isArray(analysis)) throw new Error('Analysis failed');
     currentAnalysis = { ...analysis, fileName: file.name, rawText: text };
+    currentSavedSessionId = null;
     renderUploadResult(analysis, file.name);
+    clearUploadError();
+    if (authToken) await refreshEntitlement();
   } catch (err) {
-    toast('Analysis failed: ' + err.message, 'error');
-    dropZone.querySelector('h3').textContent = 'Drop your CSV or GPX here';
+    const reason = (err && err.message) ? err.message : 'Analysis failed';
+    showUploadError(reason);
+    toast('Analysis failed: ' + reason, 'error', 6000);
+    setDropTitle('Drop your CSV or GPX here');
+  } finally {
+    analyzeInFlight = false;
+    resetFileInput();
+    releaseSaveButton();
   }
 }
 
@@ -2480,8 +2602,21 @@ function renderUploadResult(a, fileName) {
     lapBody.appendChild(tr);
   });
 
-  if (uploadChart) uploadChart.destroy();
-  uploadChart = new Chart(document.getElementById('uploadChart').getContext('2d'), buildSpeedChart(laps));
+  const uploadCanvas = document.getElementById('uploadChart');
+  const boundChart = (uploadCanvas && typeof Chart !== 'undefined' && Chart.getChart) ? Chart.getChart(uploadCanvas) : null;
+  if (boundChart) boundChart.destroy();
+  if (uploadChart && uploadChart !== boundChart) {
+    try { uploadChart.destroy(); } catch (_) {}
+  }
+  uploadChart = null;
+  if (uploadCanvas && typeof Chart === 'function') {
+    try {
+      uploadChart = new Chart(uploadCanvas, buildSpeedChart(laps));
+    } catch (err) {
+      console.error('[upload] chart', err);
+      uploadChart = null;
+    }
+  }
   renderCoaching(a, 'uploadCoaching');
   resetSetupForm();
   document.getElementById('analysisResult').style.display = 'block';
@@ -3303,13 +3438,25 @@ function setupDiffText(diff) {
 }
 
 async function saveSession() {
-  if (!currentAnalysis) return;
+  if (saveInFlight) {
+    toast('This save is already in progress.', 'info');
+    return;
+  }
+  if (analyzeInFlight || pdfInFlight) {
+    toast('Wait for the analysis to finish, then save.', 'info');
+    return;
+  }
+  if (!currentAnalysis) {
+    toast('Choose a session file first.', 'info');
+    return;
+  }
   if (!currentUser) { toast('Sign in to save sessions', 'info'); showPage('auth'); return; }
   if (currentSavedSessionId) {
     toast('This session is already saved. Downloading the PDF again is free.', 'info');
     return;
   }
-  const btn = event?.target;
+  saveInFlight = true;
+  const btn = document.getElementById('saveSessionBtn');
   if (btn) { btn.textContent = '⏳ Saving...'; btn.disabled = true; }
   try {
     if (authToken) await refreshEntitlement();
@@ -3321,20 +3468,29 @@ async function saveSession() {
     if (prepared.error) { showSetupError(prepared.error); return; }
     const sessionDay = prepared.body.date;
     const r = await fetch(API + '/api/sessions', {
-      method: 'POST', headers: authHeaders(),
+      method: 'POST',
+      cache: 'no-store',
+      headers: authHeaders(),
       body: JSON.stringify(prepared.body)
     });
+    const parsed = await readJson(r);
+    const d = (parsed && parsed.data) || {};
     if (r.status === 401) { toast('Please sign in again', 'error'); showPage('auth'); return; }
-    const d = await readBody(r);
-    if (r.status === 402) { openPaywall(d, 'save'); return; }
+    if (r.status === 402) {
+      openPaywall(d, 'save');
+      if (authToken) await refreshEntitlement();
+      return;
+    }
     if (r.status === 400 && prepared.body.setup) {
-      showSetupError(d.error || 'Check the setup values and try again.');
+      showSetupError(failureReason(parsed, r.status, 'Check the setup values and try again.'));
       return;
     }
     if (r.ok && d.session) {
       currentSavedSessionId = d.session.id;
       if (d.entitlement) applyEntitlement(d.entitlement);
       else rememberCredits(d.reportCredits);
+      if (authToken) await refreshEntitlement();
+      clearUploadError();
       const newDate = calendarDay(d.session.date) || sessionDay;
       // Re-fetch sessions to count same-day sessions
       let sameDayCount = 1;
@@ -3352,12 +3508,18 @@ async function saveSession() {
       }
       if (d.askReview) setTimeout(openReview, 900);
     } else {
-      toast(d.error || 'Could not save session', 'error');
+      const reason = failureReason(parsed, r.status, 'Could not save session');
+      showUploadError(reason);
+      toast(reason, 'error', 6000);
+      if (authToken) await refreshEntitlement();
     }
-  } catch {
-    toast('Cannot reach server', 'error');
+  } catch (err) {
+    const reason = (err && err.message) ? err.message : 'Cannot reach the server';
+    showUploadError(reason);
+    toast(reason, 'error', 6000);
   } finally {
-    if (btn) { btn.textContent = '💾 Save Session'; btn.disabled = false; }
+    saveInFlight = false;
+    releaseSaveButton();
   }
 }
 
@@ -3447,8 +3609,16 @@ async function deliverPaidPdf(r) {
 }
 
 async function downloadPDF() {
-  if (!currentAnalysis) return;
-  const btn = event && event.target;
+  if (pdfInFlight || analyzeInFlight || saveInFlight) {
+    toast('An upload is already in progress.', 'info');
+    return;
+  }
+  if (!currentAnalysis) {
+    toast('Choose a session file first.', 'info');
+    return;
+  }
+  pdfInFlight = true;
+  const btn = document.getElementById('downloadPdfBtn');
   if (btn) { btn.textContent = '⏳ Generating...'; btn.disabled = true; }
   try {
     // Already saved: this click is a re-download and should not spend a credit.
@@ -3471,23 +3641,29 @@ async function downloadPDF() {
       const prepared = sessionSaveBody();
       if (prepared.error) { showSetupError(prepared.error); return; }
       const saveR = await apiFetch('/api/sessions', {
-        method: 'POST', headers: authHeaders(),
+        method: 'POST',
+        cache: 'no-store',
+        headers: authHeaders(),
         body: JSON.stringify(prepared.body)
       });
-      const saveD = await readBody(saveR);
+      const saveParsed = await readJson(saveR);
+      const saveD = (saveParsed && saveParsed.data) || {};
       if (saveR.status === 400 && prepared.body.setup) {
-        showSetupError(saveD.error || 'Check the setup values and try again.');
+        showSetupError(failureReason(saveParsed, saveR.status, 'Check the setup values and try again.'));
         return;
       }
-      if (saveR.status === 402) { openPaywall(saveD, 'save'); return; }
+      if (saveR.status === 402) { openPaywall(saveD, 'save'); if (authToken) await refreshEntitlement(); return; }
       if (saveR.status === 401) { showPage('auth'); toast('Please sign in to download reports', 'info'); return; }
       if (!(saveR.ok && saveD.session && saveD.session.id)) {
-        toast(saveD.error || 'Could not save session', 'error');
+        const reason = failureReason(saveParsed, saveR.status, 'Could not save session');
+        showUploadError(reason);
+        toast(reason, 'error', 6000);
         return;
       }
       currentSavedSessionId = saveD.session.id;
       if (saveD.entitlement) applyEntitlement(saveD.entitlement);
       else rememberCredits(saveD.reportCredits);
+      if (authToken) await refreshEntitlement();
       const via = await downloadFreeReport(saveD.session.id);
       if (via === 'ok') { toast('PDF downloaded.'); return; }
       if (via === 'paywall') return;
@@ -3502,6 +3678,7 @@ async function downloadPDF() {
   } catch {
     toast('PDF generation failed', 'error');
   } finally {
+    pdfInFlight = false;
     if (btn) { btn.textContent = '⬇ Download PDF'; btn.disabled = false; }
   }
 }
