@@ -199,6 +199,12 @@
     .empty-state .icon { font-size: 3rem; margin-bottom: 16px; }
     .empty-state h3 { font-size: 1.1rem; margin-bottom: 8px; }
     .empty-state p { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+    .sessions-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .sessions-view-toggle { display: inline-flex; background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+    .sessions-view-btn { background: transparent; color: var(--muted); border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .sessions-view-btn[aria-selected="true"] { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+    .sessions-view-btn:hover { color: var(--text); }
+    .sessions-view-btn:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 
     /* ── Detail ── */
     .detail-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
@@ -660,9 +666,16 @@
         <h2 style="font-size:1.4rem; font-weight:700;">My Sessions</h2>
         <p class="text-muted" style="font-size:14px; margin-top:4px;" id="sessionsSubtitle">Loading...</p>
       </div>
-      <button class="btn btn-primary" onclick="requireAuth(() => showPage('upload'))">📤 Upload New</button>
+      <div class="sessions-toolbar">
+        <div class="sessions-view-toggle" role="tablist" aria-label="Sessions view">
+          <button type="button" class="sessions-view-btn" id="sessionsViewAll" role="tab" aria-selected="true" aria-controls="sessionsContainer">All sessions</button>
+          <button type="button" class="sessions-view-btn" id="sessionsViewDaily" role="tab" aria-selected="false" aria-controls="sessionsContainer">Daily summary</button>
+        </div>
+        <button class="btn btn-primary" onclick="requireAuth(() => showPage('upload'))">📤 Upload New</button>
+      </div>
     </div>
     <div id="creditsStrip" class="card credits-strip" style="display:none;"></div>
+    <div id="dayProgressBanner" style="display:none; margin-bottom:20px;"></div>
     <div class="card" id="sessionsContainer">
       <div class="empty-state" id="sessionsEmpty" style="display:none;">
         <div class="icon">🏁</div>
@@ -670,12 +683,17 @@
         <p>Upload your first RaceBox CSV to get started.</p>
         <button class="btn btn-primary" onclick="requireAuth(() => showPage('upload'))">Upload CSV</button>
       </div>
+      <div class="empty-state" id="sessionsDailyEmpty" style="display:none;">
+        <div class="icon">📊</div>
+        <h3>No daily summary yet</h3>
+        <p id="sessionsDailyEmptyText">A daily progress summary compares all your sessions from the same day. It shows up here when a day has two or more sessions.</p>
+        <button type="button" class="btn btn-secondary" id="sessionsDailyBack">All sessions</button>
+      </div>
       <table class="session-table" id="sessionsTable" style="display:none;">
         <thead><tr><th>Date</th><th>Track</th><th>Bike</th><th>Best Lap</th><th>Top Speed</th><th>Laps</th><th></th></tr></thead>
         <tbody id="sessionsBody"></tbody>
       </table>
     </div>
-    <div id="dayProgressBanner" style="display:none; margin-bottom:20px;"></div>
     <div id="dayProgressSection" style="display:none; margin-top:16px;"></div>
   </div>
 </div>
@@ -1271,6 +1289,18 @@ let currentEntitlement = null;
 let entitlementState = 'unknown';
 let uploadChart = null;
 let detailChart = null;
+// Bumped on every My Sessions load and on every navigation away from it.
+// An in-flight sessions or day-progress response whose token no longer matches
+// must not paint. That is what used to swap the full list for the daily summary
+// after the rider had already moved on, or after a newer load had rendered.
+let sessionsNavToken = 0;
+let dayProgressFetchToken = 0;
+let sessionsView = 'all';
+let sessionsLoadStatus = 'idle';
+let sessionsCache = [];
+let dayProgressState = { byDate: {}, multiDates: [], progressByDate: {}, bannerDate: null, minimumUsed: null };
+// date -> fetch token, so an older progress response cannot clear a newer in-flight request.
+const dayProgressPending = new Map();
 
 // ── Toast ───────────────────────────────────────────────────────────────────
 function toast(msg, type = 'success', ms = 3500) {
@@ -1292,12 +1322,16 @@ function persistAuth(token, user) {
   authToken = token; currentUser = user;
   localStorage.setItem('mtiq_token', token);
   localStorage.setItem('mtiq_user', JSON.stringify(user));
+  sessionsCache = [];
+  resetDayProgress();
   updateNav();
   refreshEntitlement();
 }
 function clearAuth() {
   authToken = null; currentUser = null; currentEntitlement = null;
   entitlementState = 'unknown';
+  sessionsCache = [];
+  resetDayProgress();
   localStorage.removeItem('mtiq_token');
   localStorage.removeItem('mtiq_user');
   updateNav();
@@ -1345,6 +1379,10 @@ function applyEntitlement(ent) {
     localStorage.setItem('mtiq_user', JSON.stringify(currentUser));
   }
   renderAccountCredits();
+  // A late entitlement can change how many sessions a day needs before it
+  // qualifies for a summary. Recompute that grouping only. Never switch the
+  // rider from the full list into the daily summary because this returned.
+  syncDayGroupsFromEntitlement();
 }
 
 async function refreshEntitlement() {
@@ -1473,6 +1511,7 @@ function requireAuth(cb) {
 
 // ── Page routing ─────────────────────────────────────────────────────────────
 function showPage(name) {
+  if (name !== 'sessions') sessionsNavToken++;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
   const page = document.getElementById('page-' + name);
@@ -2184,26 +2223,66 @@ function checkUrlReset() {
 }
 
 // ── Sessions ──────────────────────────────────────────────────────────────────
-async function loadSessions() {
-  const sub = document.getElementById('sessionsSubtitle');
-  const empty = document.getElementById('sessionsEmpty');
-  const table = document.getElementById('sessionsTable');
-  const body = document.getElementById('sessionsBody');
-  sub.textContent = 'Loading...';
+// My Sessions opens on the full list and stays there. The daily progress
+// summary is a separate tab (or the View day control on a row). A day-progress
+// response must never replace the list on its own: that response used to arrive
+// after renderSessions and swap the table for collapsed day rows.
+function sessionsLoadCurrent(token) {
+  const page = document.getElementById('page-sessions');
+  return token === sessionsNavToken && !!(page && page.classList.contains('active'));
+}
 
-  if (!currentUser) { renderSessions([]); return; }
+function resetDayProgress() {
+  dayProgressState = { byDate: {}, multiDates: [], progressByDate: {}, bannerDate: null, minimumUsed: null };
+  dayProgressPending.clear();
+  dayProgressFetchToken++;
+}
+
+async function loadSessions() {
+  const token = ++sessionsNavToken;
+  sessionsView = 'all';
+  sessionsLoadStatus = 'loading';
+  resetDayProgress();
+  if (sessionsCache.length) rememberDayGroups(sessionsCache);
+  syncSessionsViewToggle();
+  hideDayBanner();
+  const sub = document.getElementById('sessionsSubtitle');
+  if (sub) sub.textContent = 'Loading...';
+  const dailyEmpty = document.getElementById('sessionsDailyEmpty');
+  if (dailyEmpty) dailyEmpty.style.display = 'none';
+  // Keep a list the rider already has on screen, but as every session, so a
+  // daily summary left over from the last visit does not linger while this load runs.
+  if (sessionsCache.length) paintAllSessions();
+
+  if (!currentUser) {
+    sessionsCache = [];
+    sessionsLoadStatus = 'signedout';
+    if (!sessionsLoadCurrent(token)) return;
+    paintSessions();
+    return;
+  }
 
   try {
     const r = await apiFetch('/api/sessions', { headers: authHeaders() });
     const d = await r.json();
+    if (!sessionsLoadCurrent(token)) return;
     const sessions = d.sessions || [];
     // Cache sessions by id so row click handlers can look them up instead of
     // embedding full JSON in HTML onclick attributes (which broke on quotes).
     window._sessionsById = {};
     sessions.forEach(s => { if (s && s.id != null) window._sessionsById[s.id] = s; });
-    renderSessions(sessions);
-    loadDayProgress(sessions);
-  } catch { renderSessions([]); }
+    sessionsCache = sessions;
+    rememberDayGroups(sessions);
+    sessionsLoadStatus = 'ready';
+    paintSessions();
+    if (dayProgressState.bannerDate) fetchDayProgress(dayProgressState.bannerDate, token);
+  } catch {
+    if (!sessionsLoadCurrent(token)) return;
+    sessionsCache = [];
+    resetDayProgress();
+    sessionsLoadStatus = 'error';
+    paintSessions();
+  }
 }
 
 // Look up a cached session by id and open its detail view.
@@ -2271,6 +2350,8 @@ function sessionRow(s) {
   lapsCell.appendChild(lapBadge(s.lapCount || s.analysisData?.laps?.length));
   const action = document.createElement('td');
   const when = sessionDateKey(s);
+  const sameDay = when && dayProgressState.byDate[when];
+  if (sameDay && sameDay.length >= daySummaryMinimum()) action.appendChild(viewDayButton(when));
   const dateText = when ? formatSessionDate(when) : (s.createdAt ? formatSessionDate(s.createdAt) : '');
     tr.append(
     td(dateText || '—'),
@@ -2284,6 +2365,17 @@ function sessionRow(s) {
   return tr;
 }
 
+function viewDayButton(date) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn btn-secondary btn-sm';
+  btn.title = 'Open the daily progress summary for this day';
+  btn.textContent = 'View day';
+  btn.dataset.action = 'open-day';
+  btn.dataset.date = date || '';
+  return btn;
+}
+
 document.getElementById('sessionsBody').addEventListener('click', (e) => {
   const dayBtn = e.target.closest('[data-action="day-report"]');
   if (dayBtn) {
@@ -2291,11 +2383,21 @@ document.getElementById('sessionsBody').addEventListener('click', (e) => {
     downloadDayReport(dayBtn.dataset.date || '');
     return;
   }
+  const openDay = e.target.closest('[data-action="open-day"]');
+  if (openDay) {
+    e.stopPropagation();
+    openDailySummary(openDay.dataset.date || '');
+    return;
+  }
   const sessionRowEl = e.target.closest('tr[data-session-id]');
   if (sessionRowEl) { openSession(sessionRowEl.dataset.sessionId); return; }
   const groupRow = e.target.closest('tr[data-day-group]');
   if (groupRow) toggleDayGroup(groupRow.dataset.dayGroup);
 });
+
+document.getElementById('sessionsViewAll').addEventListener('click', () => setSessionsView('all'));
+document.getElementById('sessionsViewDaily').addEventListener('click', () => setSessionsView('daily'));
+document.getElementById('sessionsDailyBack').addEventListener('click', () => setSessionsView('all'));
 
 function showDetail(id, session) {
   currentSessionId = id;
@@ -2812,67 +2914,206 @@ async function downloadDayReport(date) {
   finally { if (btn) { btn.textContent = label; btn.disabled = false; } }
 }
 
-// Load day progress data for today and render a banner if 2+ sessions exist on the same day.
-async function loadDayProgress(sessions) {
-  // Group sessions by date (YYYY-MM-DD)
+// Group sessions by calendar day. Days with enough sessions can be opened as a
+// daily summary. This never writes the table; the active view decides that.
+function rememberDayGroups(sessions) {
   const byDate = {};
-  sessions.forEach(s => {
+  (sessions || []).forEach(s => {
     const d = sessionDateKey(s);
     if (!d) return;
     if (!byDate[d]) byDate[d] = [];
     byDate[d].push(s);
   });
+  const min = daySummaryMinimum();
+  const multiDates = Object.entries(byDate)
+    .filter(([, ss]) => ss.length >= min)
+    .sort(([a], [b]) => b.localeCompare(a));
+  const previousBanner = dayProgressState.bannerDate;
+  dayProgressState.byDate = byDate;
+  dayProgressState.multiDates = multiDates;
+  dayProgressState.minimumUsed = min;
+  if (previousBanner && byDate[previousBanner] && byDate[previousBanner].length >= min) {
+    dayProgressState.bannerDate = previousBanner;
+  } else {
+    dayProgressState.bannerDate = multiDates.length ? multiDates[0][0] : null;
+  }
+}
 
-  const multiDates = Object.entries(byDate).filter(([, ss]) => ss.length >= daySummaryMinimum());
+function syncDayGroupsFromEntitlement() {
+  if (sessionsLoadStatus !== 'ready') return;
+  const min = daySummaryMinimum();
+  if (dayProgressState.minimumUsed === min) return;
+  rememberDayGroups(sessionsCache);
+  const page = document.getElementById('page-sessions');
+  if (!page || !page.classList.contains('active')) return;
+  paintSessions();
+}
 
-  // Render banner for most recent multi-session day
+function syncSessionsViewToggle() {
+  const allBtn = document.getElementById('sessionsViewAll');
+  const dailyBtn = document.getElementById('sessionsViewDaily');
+  const daily = sessionsView === 'daily';
+  if (allBtn) allBtn.setAttribute('aria-selected', daily ? 'false' : 'true');
+  if (dailyBtn) {
+    dailyBtn.setAttribute('aria-selected', daily ? 'true' : 'false');
+    const n = dayProgressState.multiDates.length;
+    dailyBtn.title = n
+      ? 'Compare sessions from the same day (' + n + ' day' + (n === 1 ? '' : 's') + ')'
+      : 'Compare sessions from the same day';
+  }
+}
+
+function setSessionsView(view) {
+  sessionsView = view === 'daily' ? 'daily' : 'all';
+  syncSessionsViewToggle();
+  paintSessions();
+  if (sessionsView === 'daily' && dayProgressState.bannerDate) {
+    fetchDayProgress(dayProgressState.bannerDate, sessionsNavToken);
+  }
+}
+
+function openDailySummary(date) {
+  if (date && dayProgressState.byDate[date] && dayProgressState.byDate[date].length >= daySummaryMinimum()) {
+    dayProgressState.bannerDate = date;
+  }
+  sessionsView = 'daily';
+  syncSessionsViewToggle();
+  paintSessions();
+  if (date) expandDayGroup(date, true);
+  if (dayProgressState.bannerDate) fetchDayProgress(dayProgressState.bannerDate, sessionsNavToken);
+}
+
+function hideDayBanner() {
   const banner = document.getElementById('dayProgressBanner');
-  if (!banner) return;
+  if (banner) banner.style.display = 'none';
+}
 
-  if (multiDates.length === 0) {
-    banner.style.display = 'none';
+function paintSessions() {
+  const page = document.getElementById('page-sessions');
+  if (!page || !page.classList.contains('active')) return;
+  syncSessionsViewToggle();
+  if (sessionsView === 'daily') paintDailySessions();
+  else paintAllSessions();
+}
+
+function paintAllSessions() {
+  hideDayBanner();
+  const dailyEmpty = document.getElementById('sessionsDailyEmpty');
+  if (dailyEmpty) dailyEmpty.style.display = 'none';
+  if (sessionsLoadStatus === 'loading' && !sessionsCache.length) {
+    const sub = document.getElementById('sessionsSubtitle');
+    if (sub) sub.textContent = 'Loading...';
     return;
   }
+  renderSessions(sessionsCache);
+}
 
-  // Sort by date desc, take most recent multi-session day
-  multiDates.sort(([a], [b]) => b.localeCompare(a));
-  const [topDate, topSessions] = multiDates[0];
+function paintDailySessions() {
+  const sub = document.getElementById('sessionsSubtitle');
+  const empty = document.getElementById('sessionsEmpty');
+  const dailyEmpty = document.getElementById('sessionsDailyEmpty');
+  const table = document.getElementById('sessionsTable');
+  const body = document.getElementById('sessionsBody');
+  if (dailyEmpty) dailyEmpty.style.display = 'none';
+  if (sessionsLoadStatus === 'loading' && !sessionsCache.length) {
+    hideDayBanner();
+    if (sub) sub.textContent = 'Loading...';
+    if (empty) empty.style.display = 'none';
+    if (table) table.style.display = 'none';
+    return;
+  }
+  if (!sessionsCache.length) {
+    hideDayBanner();
+    renderSessions([]);
+    return;
+  }
+  if (!dayProgressState.multiDates.length) {
+    hideDayBanner();
+    if (empty) empty.style.display = 'none';
+    if (table) table.style.display = 'none';
+    if (body) body.replaceChildren();
+    if (sub) sub.textContent = 'Daily progress summary';
+    const text = document.getElementById('sessionsDailyEmptyText');
+    const need = daySummaryMinimum();
+    if (text) {
+      text.textContent = 'A daily progress summary compares all your sessions from the same day. It shows up here when a day has ' +
+        need + ' or more sessions.';
+    }
+    if (dailyEmpty) dailyEmpty.style.display = '';
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+  if (table) table.style.display = '';
+  const sessionCount = dayProgressState.multiDates.reduce((n, pair) => n + pair[1].length, 0);
+  const days = dayProgressState.multiDates.length;
+  if (sub) {
+    sub.textContent = 'Daily summary · ' + days + ' day' + (days === 1 ? '' : 's') +
+      ' · ' + sessionCount + ' session' + (sessionCount === 1 ? '' : 's');
+  }
+  renderDayGroups(body, dayProgressState.multiDates);
+  paintBanner();
+}
 
-  // Fetch day progress data
-  let progress = null;
-  try {
-    const r = await fetch(API + '/api/sessions/progress?date=' + topDate, { headers: authHeaders() });
-    if (r.ok) { const d = await r.json(); progress = d.progress; }
-  } catch(_) {}
-
-  const isToday = topDate === calendarDay(new Date());
-  const label = isToday ? 'Today' : formatSessionDate(topDate, 'en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
-  const sessions2 = topSessions;
+function dayBannerData(date) {
+  const sessions2 = (dayProgressState.byDate[date] || []).slice();
+  if (sessions2.length < daySummaryMinimum()) return null;
+  const isToday = date === calendarDay(new Date());
+  const label = isToday ? 'Today' : formatSessionDate(date, 'en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
   const amSessions = sessions2.filter(s => { const clock = sessionClockDate(s); return clock && clock.getHours() < 12; });
   const pmSessions = sessions2.filter(s => !amSessions.includes(s));
-
-  // Build stats for banner
   const allLaps = sessions2.flatMap(s => s.analysisData?.laps || []);
   const allTimes = allLaps.map(l => l.time ?? l.lapTime ?? 0).filter(t => t > 0);
   const dayBest = allTimes.length ? Math.min(...allTimes) : null;
   const totalLaps = allLaps.length;
-  const amBest = Math.min(...sessions2.filter(s => amSessions.includes(s)).flatMap(s => (s.analysisData?.lapStats ? [s.analysisData.lapStats.best] : [])).filter(t => t > 0));
-  const pmBest = Math.min(...sessions2.filter(s => !amSessions.includes(s)).flatMap(s => (s.analysisData?.lapStats ? [s.analysisData.lapStats.best] : [])).filter(t => t > 0));
+  const amTimes = amSessions.flatMap(s => (s.analysisData?.lapStats ? [s.analysisData.lapStats.best] : [])).filter(t => t > 0);
+  const pmTimes = pmSessions.flatMap(s => (s.analysisData?.lapStats ? [s.analysisData.lapStats.best] : [])).filter(t => t > 0);
+  const amBest = amTimes.length ? Math.min(...amTimes) : null;
+  const pmBest = pmTimes.length ? Math.min(...pmTimes) : null;
   const improvement = (amBest && pmBest && pmBest < amBest) ? (amBest - pmBest) : null;
-  const maxSpeed = Math.max(...sessions2.flatMap(s => [s.analysisData?.metrics?.maxSpeed || 0]));
+  const speeds = sessions2.map(s => s.analysisData?.metrics?.maxSpeed || 0);
+  const maxSpeed = speeds.length ? Math.max(...speeds) : 0;
+  const progress = Object.prototype.hasOwnProperty.call(dayProgressState.progressByDate, date)
+    ? dayProgressState.progressByDate[date]
+    : null;
+  return { label, sessions2, dayBest, improvement, amSessions, pmSessions, amBest, pmBest, totalLaps, maxSpeed, progress, topDate: date };
+}
 
+function paintBanner() {
+  const banner = document.getElementById('dayProgressBanner');
+  if (!banner) return;
+  if (sessionsView !== 'daily') { hideDayBanner(); return; }
+  const data = dayProgressState.bannerDate ? dayBannerData(dayProgressState.bannerDate) : null;
+  if (!data) { hideDayBanner(); return; }
   banner.style.display = '';
-  renderDayProgressBanner(banner, {
-    label, sessions2, dayBest, improvement, amSessions, pmSessions, amBest, pmBest, totalLaps, maxSpeed, progress, topDate
-  });
+  renderDayProgressBanner(banner, data);
+}
 
-  // Replace the flat list with one row per day, plus hidden per-session rows.
-  const table = document.getElementById('sessionsTable');
-  const tbody = document.getElementById('sessionsBody');
-  if (multiDates.length > 0) {
-    table.style.display = '';
-    renderDayGroups(tbody, multiDates);
+// Prefetch comparison notes for a day. The response updates the banner only
+// while the daily summary is the view the rider still has open.
+async function fetchDayProgress(date, navToken) {
+  if (!date || !sessionsLoadCurrent(navToken)) return;
+  if (Object.prototype.hasOwnProperty.call(dayProgressState.progressByDate, date)) {
+    if (sessionsView === 'daily' && dayProgressState.bannerDate === date) paintBanner();
+    return;
   }
+  if (dayProgressPending.has(date)) return;
+  const fetchToken = ++dayProgressFetchToken;
+  dayProgressPending.set(date, fetchToken);
+  let progress = null;
+  let keep = true;
+  try {
+    const r = await fetch(API + '/api/sessions/progress?date=' + encodeURIComponent(date), { headers: authHeaders() });
+    if (!sessionsLoadCurrent(navToken) || fetchToken !== dayProgressFetchToken) {
+      keep = false;
+    } else if (r.ok) {
+      const d = await r.json();
+      progress = d.progress || null;
+    }
+  } catch (_) {}
+  if (dayProgressPending.get(date) === fetchToken) dayProgressPending.delete(date);
+  if (!keep || !sessionsLoadCurrent(navToken) || fetchToken !== dayProgressFetchToken) return;
+  dayProgressState.progressByDate[date] = progress;
+  if (sessionsView === 'daily' && dayProgressState.bannerDate === date) paintBanner();
 }
 
 function renderThroughTheDay(parent, through) {
@@ -3061,11 +3302,22 @@ function renderDayGroups(tbody, multiDates) {
   });
 }
 
-function toggleDayGroup(date) {
+function expandDayGroup(date, open) {
   document.querySelectorAll('#sessionsBody tr[data-parent-day]').forEach(el => {
     if (el.dataset.parentDay !== date) return;
-    el.style.display = el.style.display === 'none' ? '' : 'none';
+    el.style.display = open ? '' : 'none';
   });
+}
+
+function toggleDayGroup(date) {
+  const rows = Array.from(document.querySelectorAll('#sessionsBody tr[data-parent-day]'))
+    .filter(el => el.dataset.parentDay === date);
+  const opening = rows.some(el => el.style.display === 'none');
+  expandDayGroup(date, opening);
+  if (!date || dayProgressState.bannerDate === date) return;
+  dayProgressState.bannerDate = date;
+  paintBanner();
+  fetchDayProgress(date, sessionsNavToken);
 }
 
 // ── Optional session setup ───────────────────────────────────────────────────
