@@ -400,12 +400,15 @@
         <div class="stat-box"><div class="val" id="statBest">—</div><div class="key">Best Lap</div></div>
         <div class="stat-box"><div class="val" id="statSpeed">—</div><div class="key">Top Speed km/h</div></div>
         <div class="stat-box"><div class="val" id="statAvg">—</div><div class="key">Avg Lap</div></div>
+        <div class="stat-box"><div class="val" id="statAvgSpeed">—</div><div class="key" id="statAvgSpeedLabel">Avg speed km/h</div></div>
+        <div class="stat-box"><div class="val" id="statDistance">—</div><div class="key" id="statDistanceLabel">Distance km</div></div>
+        <div class="stat-box"><div class="val" id="statPeakG">—</div><div class="key">Peak G</div></div>
       </div>
 
       <div class="chart-wrap"><canvas id="uploadChart"></canvas></div>
 
       <table class="lap-table" style="margin-top:20px;">
-        <thead><tr><th>Lap</th><th>Time</th><th>Delta</th><th>Top Speed</th></tr></thead>
+        <thead><tr><th>Lap</th><th>Time</th><th>Delta</th><th>Top Speed</th><th>Max G</th></tr></thead>
         <tbody id="lapBody"></tbody>
       </table>
 
@@ -685,6 +688,16 @@
       </div>
     </div>
 
+    <div class="stat-grid" id="detailStats">
+      <div class="stat-box"><div class="val" id="detailStatLaps">—</div><div class="key">Laps</div></div>
+      <div class="stat-box"><div class="val" id="detailStatBest">—</div><div class="key">Best Lap</div></div>
+      <div class="stat-box"><div class="val" id="detailStatSpeed">—</div><div class="key">Top Speed km/h</div></div>
+      <div class="stat-box"><div class="val" id="detailStatAvg">—</div><div class="key">Avg Lap</div></div>
+      <div class="stat-box"><div class="val" id="detailAvgSpeed">—</div><div class="key" id="detailAvgSpeedLabel">Avg speed km/h</div></div>
+      <div class="stat-box"><div class="val" id="detailDistance">—</div><div class="key" id="detailDistanceLabel">Distance km</div></div>
+      <div class="stat-box"><div class="val" id="detailPeakG">—</div><div class="key">Peak G</div></div>
+    </div>
+
     <div class="card">
       <h4 style="margin-bottom:16px; font-size:.9rem; color:var(--muted); text-transform:uppercase; letter-spacing:.8px;">Speed & Lap Overview</h4>
       <div class="chart-wrap"><canvas id="detailChart"></canvas></div>
@@ -730,10 +743,10 @@
 
     <!-- Stats -->
     <div class="stat-grid" style="max-width:920px; margin:0 auto 28px;">
-      <div class="stat-box"><div class="val">2:47.52</div><div class="key">Best Lap 🏆 PB</div></div>
+      <div class="stat-box"><div class="val">2:47.520</div><div class="key">Best Lap 🏆 PB</div></div>
       <div class="stat-box"><div class="val">188</div><div class="key">Top Speed km/h</div></div>
       <div class="stat-box"><div class="val">98.4%</div><div class="key">Consistency</div></div>
-      <div class="stat-box"><div class="val">2:47.32</div><div class="key">Theoretical Best</div></div>
+      <div class="stat-box"><div class="val">2:47.320</div><div class="key">Theoretical Best</div></div>
     </div>
 
     <!-- Chart -->
@@ -762,7 +775,7 @@
         <thead><tr><th>Lap</th><th>Time</th><th>Delta</th><th>Top Speed</th></tr></thead>
         <tbody id="demoLapBody"></tbody>
       </table>
-      <p style="font-size:12px; color:var(--muted); margin-top:12px;">Best three sectors combined = a <strong style="color:#e2e8f0;">2:47.32</strong> theoretical best — 0.20s already within reach on pure consistency.</p>
+      <p style="font-size:12px; color:var(--muted); margin-top:12px;">Best three sectors combined = a <strong style="color:#e2e8f0;">2:47.320</strong> theoretical best — 0.20s already within reach on pure consistency.</p>
     </div>
 
     <!-- Rule-based insights -->
@@ -776,7 +789,7 @@
         </div>
         <div style="background:var(--card2); border-radius:10px; padding:18px; border-left:3px solid #38bdf8;">
           <div style="font-size:.8rem; color:#38bdf8; font-weight:700; text-transform:uppercase; letter-spacing:.8px; margin-bottom:8px;">📈 Progression</div>
-          <p style="font-size:14px; line-height:1.6;">Best lap improved <strong>1.48s</strong> from the morning session to a new personal best of 2:47.52 — and top speed climbed to 188&nbsp;km/h. The gains are coming from carrying more speed onto the straights.</p>
+          <p style="font-size:14px; line-height:1.6;">Best lap improved <strong>1.48s</strong> from the morning session to a new personal best of 2:47.520 — and top speed climbed to 188&nbsp;km/h. The gains are coming from carrying more speed onto the straights.</p>
         </div>
         <div style="background:var(--card2); border-radius:10px; padding:18px; border-left:3px solid #a855f7;">
           <div style="font-size:.8rem; color:#a855f7; font-weight:700; text-transform:uppercase; letter-spacing:.8px; margin-bottom:8px;">🎯 Focus Area</div>
@@ -1649,11 +1662,11 @@ async function saveName() {
 let demoChart = null;
 // Real data — VRRA Round 2, Calabogie Motorsports Park, SV650, afternoon race session (16:09), June 28 2026
 const DEMO_LAPS = [
-  { lapTime: 174920, topSpeed: 176 },
-  { lapTime: 167520, topSpeed: 188 }, // best — 2:47.52 PB
-  { lapTime: 169000, topSpeed: 186 },
-  { lapTime: 168240, topSpeed: 182 },
-  { lapTime: 168440, topSpeed: 180 },
+  { lapTime: 174.920, topSpeed: 176 },
+  { lapTime: 167.520, topSpeed: 188 }, // best — 2:47.520 PB
+  { lapTime: 169.000, topSpeed: 186 },
+  { lapTime: 168.240, topSpeed: 182 },
+  { lapTime: 168.440, topSpeed: 180 },
 ];
 function initDemo() {
   const bestIdx = DEMO_LAPS.reduce((bi, l, i) => l.lapTime < DEMO_LAPS[bi].lapTime ? i : bi, 0);
@@ -2247,8 +2260,9 @@ function sessionRow(s) {
   lapsCell.appendChild(lapBadge(s.lapCount || s.analysisData?.laps?.length));
   const action = document.createElement('td');
   const when = sessionDateKey(s);
+  const dateText = when ? formatSessionDate(when) : (s.createdAt ? formatSessionDate(s.createdAt) : '');
     tr.append(
-    td(when ? new Date(when + 'T12:00:00').toLocaleDateString() : (s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '—')),
+    td(dateText || '—'),
     trackCell(s),
     td(s.bike || '—'),
     td(sessionBestText(s), 'text-accent fw-700'),
@@ -2275,16 +2289,36 @@ document.getElementById('sessionsBody').addEventListener('click', (e) => {
 function showDetail(id, session) {
   currentSessionId = id;
   const analysis = session.analysisData || session;
-  document.getElementById('detailTrack').textContent = session.track || analysis.summary?.trackName || 'Session Detail';
+  const summary = analysis.summary || {};
+  const stats = analysis.lapStats || {};
+  const metrics = analysis.metrics || {};
+  document.getElementById('detailTrack').textContent = session.track || summary.trackName || 'Session Detail';
+  const dayKey = sessionDateKey(session) || calendarDay(session.date) || calendarDay(summary.sessionDate);
   document.getElementById('detailMeta').textContent = [
-    session.bike || analysis.summary?.bikeName,
-    session.date ? new Date(session.date).toLocaleDateString() : ''
+    session.bike || summary.bikeName,
+    dayKey ? formatSessionDate(dayKey) : ''
   ].filter(Boolean).join(' · ');
 
   const laps = analysis.laps || [];
   const lapTimeOf = l => (l.time ?? l.lapTime ?? 0);
   let bestIdx = -1, bestVal = Infinity;
   laps.forEach((l, i) => { const t = lapTimeOf(l); if (t > 0 && t < bestVal) { bestVal = t; bestIdx = i; } });
+  const bestTime = stats.best || (bestIdx >= 0 ? bestVal : 0);
+  const detailLaps = document.getElementById('detailStatLaps');
+  const detailBest = document.getElementById('detailStatBest');
+  const detailSpeed = document.getElementById('detailStatSpeed');
+  const detailAvg = document.getElementById('detailStatAvg');
+  if (detailLaps) detailLaps.textContent = stats.count ?? summary.lapCount ?? laps.length;
+  if (detailBest) detailBest.textContent = bestTime > 0 ? formatTime(bestTime) : '—';
+  if (detailSpeed) detailSpeed.textContent = Math.round(session.topSpeed || metrics.maxSpeed || summary.topSpeed || 0) || '—';
+  if (detailAvg) detailAvg.textContent = stats.average > 0 ? formatTime(stats.average) : '—';
+  applyPaceAndPeak(analysis, session, {
+    speed: 'detailAvgSpeed',
+    speedLabel: 'detailAvgSpeedLabel',
+    distance: 'detailDistance',
+    distanceLabel: 'detailDistanceLabel',
+    peak: 'detailPeakG'
+  });
   document.getElementById('detailLapBody').replaceChildren();
   const detailBody = document.getElementById('detailLapBody');
   laps.forEach((l, i) => {
@@ -2297,7 +2331,7 @@ function showDetail(id, session) {
       td(t > 0 ? formatTime(t) : '—'),
       td(i === bestIdx ? 'BEST' : (delta > 0 ? '+' + formatTime(delta) : '—'), i === bestIdx ? '' : 'text-accent'),
       td(Math.round(l.maxSpeed || l.topSpeed || 0) + ' km/h'),
-      td((Number(l.maxG) || 0).toFixed(2) + ' G')
+      td(formatG(lapGValue(l)))
     );
     detailBody.appendChild(tr);
   });
@@ -2417,11 +2451,18 @@ function renderUploadResult(a, fileName) {
   const bestTime = stats.best || (bestIdx >= 0 ? bestVal : 0);
 
   document.getElementById('sessionTrack').textContent = summary.trackName || fileName || 'Session';
-  document.getElementById('sessionDate').textContent = summary.sessionDate ? new Date(summary.sessionDate).toLocaleDateString() : new Date().toLocaleDateString();
+  document.getElementById('sessionDate').textContent = formatSessionDate(calendarDay(summary.sessionDate) || calendarDay(new Date()));
   document.getElementById('statLaps').textContent = stats.count ?? summary.lapCount ?? laps.length;
   document.getElementById('statBest').textContent = bestTime > 0 ? formatTime(bestTime) : '—';
   document.getElementById('statSpeed').textContent = Math.round(metrics.maxSpeed || 0) || '—';
   document.getElementById('statAvg').textContent = stats.average > 0 ? formatTime(stats.average) : '—';
+  applyPaceAndPeak(a, null, {
+    speed: 'statAvgSpeed',
+    speedLabel: 'statAvgSpeedLabel',
+    distance: 'statDistance',
+    distanceLabel: 'statDistanceLabel',
+    peak: 'statPeakG'
+  });
   const lapBody = document.getElementById('lapBody');
   lapBody.replaceChildren();
   laps.forEach((l, i) => {
@@ -2433,7 +2474,8 @@ function renderUploadResult(a, fileName) {
       td('Lap ' + (l.lapNumber || i + 1)),
       td(t > 0 ? formatTime(t) : '—'),
       td(i === bestIdx ? '🏆 BEST' : (delta > 0 ? '+' + formatTime(delta) : '—')),
-      td(Math.round(l.maxSpeed || l.topSpeed || 0) + ' km/h')
+      td(Math.round(l.maxSpeed || l.topSpeed || 0) + ' km/h'),
+      td(formatG(lapGValue(l)))
     );
     lapBody.appendChild(tr);
   });
@@ -2516,6 +2558,60 @@ function sessionDateKey(s) {
     return isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
   }
   return null;
+}
+
+// Show a stored session day without moving it across midnight. A YYYY-MM-DD
+// value is a calendar day (local date parts), not UTC midnight, so Toronto
+// does not display the previous evening. A real timestamp uses the viewer's
+// local calendar. Pass the YYYY-MM-DD from sessionDateKey or calendarDay
+// when the source is an ISO session day that must stay on the written date.
+function formatSessionDate(value, locale, options) {
+  const dt = sessionCalendarDate(value);
+  if (!dt) return '';
+  return dt.toLocaleDateString(locale, options);
+}
+
+function sessionCalendarDate(value) {
+  if (value == null || value === '') return null;
+  if (typeof value === 'string') {
+    const t = value.trim();
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+    if (dateOnly) {
+      const y = +dateOnly[1], mo = +dateOnly[2], d = +dateOnly[3];
+      const dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+      return dt;
+    }
+  }
+  return instantDate(value);
+}
+
+// A date-only string has no clock. Using it as an instant is UTC midnight,
+// which is the previous evening in Toronto and mis-labels AM/PM.
+function hasClockTime(value) {
+  if (value instanceof Date) return !isNaN(value.getTime());
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (typeof value !== 'string') return false;
+  const t = value.trim();
+  if (/^\d+(\.\d+)?$/.test(t)) return true;
+  return /[T ]\d{2}:\d{2}/.test(t);
+}
+
+function instantDate(value) {
+  if (!hasClockTime(value)) return null;
+  if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
+  if (typeof value === 'number' || (typeof value === 'string' && /^\d+(\.\d+)?$/.test(String(value).trim()))) {
+    const d = new Date(Number(value));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  const d = new Date(String(value).trim());
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function sessionClockDate(s) {
+  if (!s) return null;
+  const summaryDate = s.analysisData && s.analysisData.summary && s.analysisData.summary.sessionDate;
+  return instantDate(summaryDate) || instantDate(s.createdAt);
 }
 
 // New entitlement uses dayReport.minimumSessions (2). Older responses omit it.
@@ -2614,10 +2710,10 @@ async function loadDayProgress(sessions) {
     if (r.ok) { const d = await r.json(); progress = d.progress; }
   } catch(_) {}
 
-  const isToday = topDate === new Date().toISOString().slice(0, 10);
-  const label = isToday ? 'Today' : new Date(topDate + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+  const isToday = topDate === calendarDay(new Date());
+  const label = isToday ? 'Today' : formatSessionDate(topDate, 'en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
   const sessions2 = topSessions;
-  const amSessions = sessions2.filter(s => { const h = (s.analysisData?.summary?.sessionDate ? new Date(s.analysisData.summary.sessionDate).getHours() : new Date(s.createdAt).getHours()); return h < 12; });
+  const amSessions = sessions2.filter(s => { const clock = sessionClockDate(s); return clock && clock.getHours() < 12; });
   const pmSessions = sessions2.filter(s => !amSessions.includes(s));
 
   // Build stats for banner
@@ -2657,7 +2753,7 @@ function renderThroughTheDay(parent, through) {
     row.style.color = faster ? 'var(--green)' : 'var(--muted)';
     const who = step.name ? ' · ' + step.name : '';
     row.appendChild(document.createTextNode(
-      'Session ' + (step.order || '') + who + ': ' + Math.abs(delta).toFixed(2) + 's ' +
+      'Session ' + (step.order || '') + who + ': ' + Math.abs(delta).toFixed(3) + 's ' +
       (faster ? 'faster' : 'slower') + ' than the previous session'
     ));
     const clause = setupDiffText(step && step.setupDiff);
@@ -2696,7 +2792,7 @@ function renderDayProgressBanner(banner, d) {
   if (d.improvement) {
     const delta = document.createElement('span');
     delta.style.cssText = 'font-size:.9rem;color:var(--green);margin-left:10px;';
-    delta.textContent = (d.improvement > 0 ? '-' : '+') + Math.abs(d.improvement).toFixed(2) + 's AM→PM';
+    delta.textContent = (d.improvement > 0 ? '-' : '+') + Math.abs(d.improvement).toFixed(3) + 's AM→PM';
     headline.appendChild(delta);
   }
 
@@ -2746,7 +2842,7 @@ function renderDayProgressBanner(banner, d) {
 
 function renderDayGroups(tbody, multiDates) {
   tbody.replaceChildren();
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = calendarDay(new Date());
   multiDates.forEach(([date, ss]) => {
     const bestVals = ss.flatMap(s => (s.analysisData?.lapStats ? [s.analysisData.lapStats.best] : [])).filter(t => t > 0);
     const best = bestVals.length ? Math.min(...bestVals) : 0;
@@ -2754,8 +2850,8 @@ function renderDayGroups(tbody, multiDates) {
     const total = ss.flatMap(s => s.analysisData?.laps || []).length;
     const dateLabel = date === todayKey
       ? 'Today'
-      : new Date(date + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
-    const amH = ss.filter(s => new Date(s.analysisData?.summary?.sessionDate || s.createdAt).getHours() < 12).length;
+      : formatSessionDate(date, 'en-CA', { month: 'short', day: 'numeric' });
+    const amH = ss.filter(s => { const clock = sessionClockDate(s); return clock && clock.getHours() < 12; }).length;
 
     const group = document.createElement('tr');
     group.className = 'date-group-row';
@@ -2788,16 +2884,20 @@ function renderDayGroups(tbody, multiDates) {
     tbody.appendChild(group);
 
     ss.forEach((s) => {
-      const sessionDate = new Date(s.analysisData?.summary?.sessionDate || s.createdAt);
+      const clock = sessionClockDate(s);
       const when = document.createElement('td');
       when.style.paddingLeft = '24px';
-      when.appendChild(document.createTextNode(sessionDate.toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' }) + ' '));
-      const period = document.createElement('span');
-      const am = sessionDate.getHours() < 12;
-      period.style.color = am ? 'var(--accent2)' : 'var(--accent)';
-      period.style.fontSize = '11px';
-      period.textContent = am ? 'AM' : 'PM';
-      when.appendChild(period);
+      if (clock) {
+        when.appendChild(document.createTextNode(clock.toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' }) + ' '));
+        const period = document.createElement('span');
+        const am = clock.getHours() < 12;
+        period.style.color = am ? 'var(--accent2)' : 'var(--accent)';
+        period.style.fontSize = '11px';
+        period.textContent = am ? 'AM' : 'PM';
+        when.appendChild(period);
+      } else {
+        when.textContent = '—';
+      }
       const lapCount = s.analysisData?.laps?.length || 0;
       const lapBest = s.analysisData?.lapStats?.best || null;
       const spd = Math.round(s.analysisData?.metrics?.maxSpeed || 0);
@@ -3297,9 +3397,10 @@ function absoluteApiUrl(url) {
 }
 
 // Free re-download of a saved session (GET /api/sessions/:id/report-link).
-// The signed URL does not spend a credit. 'missing' means that route is not
-// on this backend yet, so the caller may fall back to the older generator.
-// Returns 'ok' | 'paywall' | 'auth' | 'missing' | 'fail'.
+// The signed URL does not spend a credit. The backend decides which PDF that
+// link opens; this portal only follows the URL it returns. 'missing' means
+// that route is not on this backend yet, so the caller may fall back to the
+// older generator. Returns 'ok' | 'paywall' | 'auth' | 'missing' | 'fail'.
 async function downloadFreeReport(sessionId) {
   let r;
   try {
@@ -3883,7 +3984,10 @@ async function adminResetRiderPassword(id, firstName) {
 // ── Charts ────────────────────────────────────────────────────────────────────
 function buildSpeedChart(laps) {
   const labels = laps.map((_, i) => 'Lap ' + (i+1));
-  const times = laps.map(l => +((l.time ?? l.lapTime ?? 0)).toFixed(2));
+  const times = laps.map(l => {
+    const t = Number(l && (l.time ?? l.lapTime ?? 0));
+    return Number.isFinite(t) ? +t.toFixed(3) : 0;
+  });
   const speeds = laps.map(l => Math.round(l.maxSpeed || l.topSpeed || 0));
   // Zoom the lap-time axis to the data range so small lap-to-lap deltas are visible
   const tMin = Math.min(...times), tMax = Math.max(...times), tPad = Math.max((tMax - tMin) * 0.5, 1);
@@ -3899,10 +4003,21 @@ function buildSpeedChart(laps) {
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: '#9ca3af', font: { size: 12 } } } },
+      plugins: {
+        legend: { labels: { color: '#9ca3af', font: { size: 12 } } },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const y = ctx.parsed && ctx.parsed.y;
+              if (ctx.dataset && ctx.dataset.yAxisID === 'y') return 'Lap time: ' + formatTime(y);
+              return (ctx.dataset && ctx.dataset.label ? ctx.dataset.label : 'Speed') + ': ' + y;
+            }
+          }
+        }
+      },
       scales: {
         x: { ticks: { color: '#9ca3af' }, grid: { color: 'rgba(20,20,20,.9)' } },
-        y: { min: yMin, max: yMax, ticks: { color: '#f97316' }, grid: { color: 'rgba(30,30,30,.8)' }, title: { display: true, text: 'Lap (s)', color: '#9ca3af' } },
+        y: { min: yMin, max: yMax, ticks: { color: '#f97316', callback: (value) => Number(value).toFixed(3) }, grid: { color: 'rgba(30,30,30,.8)' }, title: { display: true, text: 'Lap (s)', color: '#9ca3af' } },
         y2: { position: 'right', ticks: { color: '#38bdf8' }, grid: { drawOnChartArea: false }, title: { display: true, text: 'Speed (km/h)', color: '#9ca3af' } }
       }
     }
@@ -3911,10 +4026,122 @@ function buildSpeedChart(laps) {
 
 // ── Utils ─────────────────────────────────────────────────────────────────────
 // Lap times from the analyzer are in SECONDS (e.g. 144 = 2:24.000).
+// Always m:ss.sss so the portal matches the session PDF.
 function formatTime(sec) {
   if (!sec || isNaN(sec)) return '—';
   const m = Math.floor(sec / 60);
   return m + ':' + (sec % 60).toFixed(3).padStart(6, '0');
+}
+
+// G values are shown to 2 decimals everywhere (lap rows and the peak stat).
+function formatGNumber(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return n.toFixed(2);
+}
+function formatG(value) {
+  const n = formatGNumber(value);
+  return n === '—' ? '—' : n + ' G';
+}
+function lapGValue(l) {
+  if (!l) return 0;
+  const raw = l.maxG != null ? l.maxG : (l.maxCornering != null ? l.maxCornering : l.maxBraking);
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
+function peakGOf(analysis) {
+  const a = analysis || {};
+  const laps = Array.isArray(a.laps) ? a.laps : [];
+  const metrics = a.metrics || {};
+  let peak = 0;
+  laps.forEach((l) => {
+    peak = Math.max(peak, lapGValue(l));
+    (l.sectors || []).forEach((s) => { peak = Math.max(peak, Number(s && s.maxG) || 0); });
+  });
+  const forces = metrics.maxGForces || {};
+  peak = Math.max(peak, Number(metrics.maxG) || 0, Number(forces.braking) || 0, Number(forces.cornering) || 0);
+  return peak;
+}
+
+function firstPositive(objects, names) {
+  for (const obj of objects) {
+    if (!obj || typeof obj !== 'object') continue;
+    for (const name of names) {
+      if (!Object.prototype.hasOwnProperty.call(obj, name)) continue;
+      const n = Number(obj[name]);
+      if (Number.isFinite(n) && n > 0) return n;
+    }
+  }
+  return null;
+}
+
+// Lap-only pace from the session API when the backend sends it. Otherwise the
+// whole-file average and distance. The label says which one is on screen.
+const LAP_SPEED_KEYS = ['lapAvgSpeed', 'lapAverageSpeed', 'avgLapSpeed', 'lapOnlyAvgSpeed', 'lapsAvgSpeed', 'lap_avg_speed'];
+const LAP_DISTANCE_KEYS = ['lapDistance', 'lapDistanceKm', 'lapsDistance', 'lapOnlyDistance', 'racingDistance', 'lap_distance'];
+
+function describePace(analysis, session) {
+  const a = analysis && typeof analysis === 'object' ? analysis : {};
+  const sources = [a.metrics, a.summary, a.lapStats, a, session];
+  const nests = [];
+  sources.forEach((obj) => {
+    if (!obj || typeof obj !== 'object') return;
+    ['lap', 'lapOnly', 'onTrack', 'racing'].forEach((key) => {
+      const child = obj[key];
+      if (child && typeof child === 'object' && !Array.isArray(child)) nests.push(child);
+    });
+  });
+  const lapSpeed = firstPositive(sources, LAP_SPEED_KEYS) ?? firstPositive(nests, ['avgSpeed', 'lapAvgSpeed', 'averageSpeed']);
+  const lapDistance = firstPositive(sources, LAP_DISTANCE_KEYS) ?? firstPositive(nests, ['distance', 'lapDistance', 'totalDistance']);
+  const sessionSpeed = firstPositive([a.metrics, a.summary, a, session], ['avgSpeed']);
+  const sessionDistance = firstPositive([a.metrics, a.summary, a, session], ['totalDistance', 'distance']);
+  return {
+    speed: lapSpeed != null ? lapSpeed : sessionSpeed,
+    speedKind: lapSpeed != null ? 'lap' : (sessionSpeed != null ? 'session' : 'none'),
+    distance: lapDistance != null ? lapDistance : sessionDistance,
+    distanceKind: lapDistance != null ? 'lap' : (sessionDistance != null ? 'session' : 'none')
+  };
+}
+
+function paceCaption(kind, which) {
+  if (which === 'speed') {
+    if (kind === 'lap') return { text: 'Lap avg speed km/h', title: 'Average speed on timed laps' };
+    if (kind === 'session') return { text: 'Session avg speed km/h', title: 'Average speed for the whole file, including time off the racing line' };
+    return { text: 'Avg speed km/h', title: '' };
+  }
+  if (kind === 'lap') return { text: 'Lap distance km', title: 'Distance covered on timed laps' };
+  if (kind === 'session') return { text: 'Session distance km', title: 'Distance for the whole file, including time off the racing line' };
+  return { text: 'Distance km', title: '' };
+}
+
+function formatSpeedKmH(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  return String(Math.round(n));
+}
+function formatDistanceKm(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  return n.toFixed(2);
+}
+
+function applyPaceAndPeak(analysis, session, ids) {
+  const pace = describePace(analysis, session);
+  const speedEl = document.getElementById(ids.speed);
+  const speedLabel = document.getElementById(ids.speedLabel);
+  const distEl = document.getElementById(ids.distance);
+  const distLabel = document.getElementById(ids.distanceLabel);
+  const gEl = document.getElementById(ids.peak);
+  const speedCap = paceCaption(pace.speedKind, 'speed');
+  const distCap = paceCaption(pace.distanceKind, 'distance');
+  if (speedEl) speedEl.textContent = formatSpeedKmH(pace.speed);
+  if (speedLabel) { speedLabel.textContent = speedCap.text; speedLabel.title = speedCap.title; }
+  if (distEl) distEl.textContent = formatDistanceKm(pace.distance);
+  if (distLabel) { distLabel.textContent = distCap.text; distLabel.title = distCap.title; }
+  if (gEl) {
+    const g = peakGOf(analysis);
+    gEl.textContent = g > 0 ? formatGNumber(g) : '—';
+  }
 }
 
 // ── Init ──────────────────────────────────────────────────────────────────────
