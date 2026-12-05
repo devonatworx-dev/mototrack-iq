@@ -3689,6 +3689,66 @@ function setupDiffText(diff) {
   try { return MtiqSetup.setupDiffClause(diff, loadSetupUnits()) || ''; } catch (_) { return ''; }
 }
 
+function flexCredits(ent) {
+  if (!ent || ent.reportCredits == null || ent.reportCredits === '') return null;
+  const n = Number(ent.reportCredits);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Singles plus sessions left on Event and Season passes. Compares the balance
+// the save response just reported with a later entitlement read.
+function spendableCredits(ent) {
+  if (!ent || typeof ent !== 'object') return null;
+  const flex = flexCredits(ent);
+  let pass = 0;
+  let sawPass = false;
+  const passes = ent.passes;
+  if (passes && typeof passes === 'object') {
+    ['event', 'season'].forEach((kind) => {
+      const list = Array.isArray(passes[kind]) ? passes[kind] : [];
+      list.forEach((grant) => {
+        sawPass = true;
+        const left = Number(grant && grant.creditsRemaining);
+        if (Number.isFinite(left)) pass += left;
+      });
+    });
+  }
+  if (flex == null && !sawPass) return null;
+  return (flex == null ? 0 : flex) + pass;
+}
+
+function applySaveCredits(d) {
+  if (d && d.entitlement && typeof d.entitlement === 'object') {
+    applyEntitlement(d.entitlement);
+    return;
+  }
+  if (d && d.reportCredits != null) rememberCredits(d.reportCredits);
+}
+
+// The save response is the balance after this charge. A follow-up GET can
+// still be a cached copy from before the charge (the browser may show that
+// as a 304). If that read puts the old total back, keep the save response.
+async function settleSaveCredits(d) {
+  const beforeSpendable = spendableCredits(currentEntitlement);
+  applySaveCredits(d);
+  const chargedSpendable = (d && d.entitlement)
+    ? spendableCredits(d.entitlement)
+    : spendableCredits(currentEntitlement);
+  if (!authToken) return;
+  try { await refreshEntitlement(); } catch (_) {}
+  const refreshed = spendableCredits(currentEntitlement);
+  if (chargedSpendable != null && beforeSpendable != null && chargedSpendable < beforeSpendable && refreshed === beforeSpendable) {
+    applySaveCredits(d);
+  }
+}
+
+function saveFailureMessage(parsed, status) {
+  const reason = failureReason(parsed, status, 'Could not save session');
+  const prefix = 'Could not save this session';
+  if (String(reason).indexOf(prefix) === 0) return reason;
+  return prefix + (status ? ' (' + status + ')' : '') + ': ' + reason;
+}
+
 async function saveSession() {
   if (saveInFlight) {
     toast('This save is already in progress.', 'info');
@@ -3737,22 +3797,21 @@ async function saveSession() {
       showSetupError(failureReason(parsed, r.status, 'Check the setup values and try again.'));
       return;
     }
-    if (r.ok && d.session) {
+    if (r.ok && d.session && d.session.id != null) {
       currentSavedSessionId = d.session.id;
-      if (d.entitlement) applyEntitlement(d.entitlement);
-      else rememberCredits(d.reportCredits);
-      if (authToken) await refreshEntitlement();
       clearUploadError();
       const newDate = calendarDay(d.session.date) || sessionDay;
-      // Re-fetch sessions to count same-day sessions
+      // Counting today's sessions and re-reading credits must not turn a
+      // stored session into a failure toast. The save response already decided.
       let sameDayCount = 1;
       try {
+        await settleSaveCredits(d);
         const listR = await apiFetch('/api/sessions', { headers: authHeaders() });
         if (listR.ok) {
           const listD = await listR.json();
           sameDayCount = (listD.sessions || []).filter(s => sessionDateKey(s) === newDate).length;
         }
-      } catch(_) {}
+      } catch (_) {}
       if (sameDayCount >= 2) {
         toast('Session saved! You now have ' + sameDayCount + ' sessions today. Your daily progress summary can compare them.', 'success');
       } else {
@@ -3760,10 +3819,10 @@ async function saveSession() {
       }
       if (d.askReview) setTimeout(openReview, 900);
     } else {
-      const reason = failureReason(parsed, r.status, 'Could not save session');
+      const reason = saveFailureMessage(parsed, r.status);
       showUploadError(reason);
-      toast(reason, 'error', 6000);
-      if (authToken) await refreshEntitlement();
+      toast(reason, 'error', 6500);
+      try { if (authToken) await refreshEntitlement(); } catch (_) {}
     }
   } catch (err) {
     const reason = (err && err.message) ? err.message : 'Cannot reach the server';
@@ -3907,15 +3966,14 @@ async function downloadPDF() {
       if (saveR.status === 402) { openPaywall(saveD, 'save'); if (authToken) await refreshEntitlement(); return; }
       if (saveR.status === 401) { showPage('auth'); toast('Please sign in to download reports', 'info'); return; }
       if (!(saveR.ok && saveD.session && saveD.session.id)) {
-        const reason = failureReason(saveParsed, saveR.status, 'Could not save session');
+        const reason = saveFailureMessage(saveParsed, saveR.status);
         showUploadError(reason);
-        toast(reason, 'error', 6000);
+        toast(reason, 'error', 6500);
+        try { if (authToken) await refreshEntitlement(); } catch (_) {}
         return;
       }
       currentSavedSessionId = saveD.session.id;
-      if (saveD.entitlement) applyEntitlement(saveD.entitlement);
-      else rememberCredits(saveD.reportCredits);
-      if (authToken) await refreshEntitlement();
+      try { await settleSaveCredits(saveD); } catch (_) {}
       const via = await downloadFreeReport(saveD.session.id);
       if (via === 'ok') { toast('PDF downloaded.'); return; }
       if (via === 'paywall') return;
