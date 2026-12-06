@@ -202,7 +202,8 @@
     .sessions-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .sessions-view-toggle { display: inline-flex; background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
     .sessions-view-btn { background: transparent; color: var(--muted); border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
-    .sessions-view-btn[aria-selected="true"] { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+    .sessions-view-btn[aria-selected="true"],
+    .sessions-view-btn[aria-pressed="true"] { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
     .sessions-view-btn:hover { color: var(--text); }
     .sessions-view-btn:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 
@@ -670,6 +671,10 @@
         <div class="sessions-view-toggle" role="tablist" aria-label="Sessions view">
           <button type="button" class="sessions-view-btn" id="sessionsViewAll" role="tab" aria-selected="true" aria-controls="sessionsContainer">All sessions</button>
           <button type="button" class="sessions-view-btn" id="sessionsViewDaily" role="tab" aria-selected="false" aria-controls="sessionsContainer">Daily summary</button>
+        </div>
+        <div class="sessions-view-toggle" role="group" aria-label="Date order">
+          <button type="button" class="sessions-view-btn" id="sessionsSortNewest" aria-pressed="true">Newest</button>
+          <button type="button" class="sessions-view-btn" id="sessionsSortOldest" aria-pressed="false">Oldest</button>
         </div>
         <button class="btn btn-primary" onclick="requireAuth(() => showPage('upload'))">📤 Upload New</button>
       </div>
@@ -1296,6 +1301,8 @@ let detailChart = null;
 let sessionsNavToken = 0;
 let dayProgressFetchToken = 0;
 let sessionsView = 'all';
+// Ride date order for All sessions and the daily summary. Newest is the default.
+let sessionsDateOrder = 'newest';
 let sessionsLoadStatus = 'idle';
 let sessionsCache = [];
 let dayProgressState = { byDate: {}, multiDates: [], progressByDate: {}, bannerDate: null, minimumUsed: null };
@@ -2304,7 +2311,55 @@ function renderSessions(sessions) {
   }
   empty.style.display = 'none'; table.style.display = '';
   body.replaceChildren();
-  sessions.forEach((s) => body.appendChild(sessionRow(s)));
+  sessionsInDateOrder(sessions).forEach((s) => body.appendChild(sessionRow(s)));
+}
+
+// Ride date first (the day shown on the row). Upload time is the fallback when
+// the session has no ride date, and the tie-break when two rides share a day.
+function sessionSortParts(s) {
+  const day = sessionDateKey(s) || calendarDay(s && s.createdAt) || '';
+  const clock = sessionClockDate(s);
+  const time = clock && !isNaN(clock.getTime()) ? clock.getTime() : 0;
+  return { day, time, dated: !!day };
+}
+
+function compareSessionsByDate(a, b) {
+  const pa = sessionSortParts(a);
+  const pb = sessionSortParts(b);
+  if (pa.dated !== pb.dated) return pa.dated ? -1 : 1;
+  const dir = sessionsDateOrder === 'oldest' ? 1 : -1;
+  if (pa.day !== pb.day) return pa.day < pb.day ? -dir : dir;
+  if (pa.time !== pb.time) return pa.time < pb.time ? -dir : dir;
+  return 0;
+}
+
+function sessionsInDateOrder(list) {
+  return (list || []).map((s, i) => ({ s, i })).sort((a, b) => {
+    return compareSessionsByDate(a.s, b.s) || (a.i - b.i);
+  }).map((row) => row.s);
+}
+
+function syncSessionsSortToggle() {
+  const newest = document.getElementById('sessionsSortNewest');
+  const oldest = document.getElementById('sessionsSortOldest');
+  const isOldest = sessionsDateOrder === 'oldest';
+  if (newest) {
+    newest.setAttribute('aria-pressed', isOldest ? 'false' : 'true');
+    newest.title = 'Newest session date first';
+  }
+  if (oldest) {
+    oldest.setAttribute('aria-pressed', isOldest ? 'true' : 'false');
+    oldest.title = 'Oldest session date first';
+  }
+}
+
+function setSessionsDateOrder(order) {
+  const next = order === 'oldest' ? 'oldest' : 'newest';
+  if (next === sessionsDateOrder) return;
+  sessionsDateOrder = next;
+  syncSessionsSortToggle();
+  if (sessionsCache.length) rememberDayGroups(sessionsCache);
+  paintSessions();
 }
 
 function td(text, className) {
@@ -2398,6 +2453,8 @@ document.getElementById('sessionsBody').addEventListener('click', (e) => {
 document.getElementById('sessionsViewAll').addEventListener('click', () => setSessionsView('all'));
 document.getElementById('sessionsViewDaily').addEventListener('click', () => setSessionsView('daily'));
 document.getElementById('sessionsDailyBack').addEventListener('click', () => setSessionsView('all'));
+document.getElementById('sessionsSortNewest').addEventListener('click', () => setSessionsDateOrder('newest'));
+document.getElementById('sessionsSortOldest').addEventListener('click', () => setSessionsDateOrder('oldest'));
 
 function showDetail(id, session) {
   currentSessionId = id;
@@ -2918,16 +2975,17 @@ async function downloadDayReport(date) {
 // daily summary. This never writes the table; the active view decides that.
 function rememberDayGroups(sessions) {
   const byDate = {};
-  (sessions || []).forEach(s => {
+  sessionsInDateOrder(sessions).forEach(s => {
     const d = sessionDateKey(s);
     if (!d) return;
     if (!byDate[d]) byDate[d] = [];
     byDate[d].push(s);
   });
   const min = daySummaryMinimum();
+  const dir = sessionsDateOrder === 'oldest' ? 1 : -1;
   const multiDates = Object.entries(byDate)
     .filter(([, ss]) => ss.length >= min)
-    .sort(([a], [b]) => b.localeCompare(a));
+    .sort(([a], [b]) => (a < b ? -dir : a > b ? dir : 0));
   const previousBanner = dayProgressState.bannerDate;
   dayProgressState.byDate = byDate;
   dayProgressState.multiDates = multiDates;
@@ -2991,6 +3049,7 @@ function hideDayBanner() {
 function paintSessions() {
   const page = document.getElementById('page-sessions');
   if (!page || !page.classList.contains('active')) return;
+  syncSessionsSortToggle();
   syncSessionsViewToggle();
   if (sessionsView === 'daily') paintDailySessions();
   else paintAllSessions();
