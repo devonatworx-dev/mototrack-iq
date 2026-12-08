@@ -172,7 +172,8 @@
     .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: rgba(255,107,53,.04); }
     .drop-zone .dz-icon { font-size: 3rem; margin-bottom: 16px; }
     .drop-zone h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
-    .drop-zone p { font-size: 13px; color: var(--muted); }
+    .drop-zone p { font-size: 13px; color: var(--muted); line-height: 1.5; max-width: 520px; margin-left: auto; margin-right: auto; }
+    .drop-zone p + p { margin-top: 8px; }
     /* Kept out of the drop zone and off-screen. display:none breaks a second
        pick on some phones, and a file input inside the clickable zone reopens
        the dialog when its click bubbles. */
@@ -349,7 +350,7 @@
     <img class="hero-logo" src="./logo.png" alt="MotoTrackIQ">
     <div class="beta-badge">Open signup · Ontario riders</div>
     <h1>Your whole track day,<br><span>in one debrief</span></h1>
-    <p>The free RaceBox app already shows lap times and a speed trace. MotoTrackIQ adds the paddock debrief: a printable PDF, plain-English rule-based notes from your own file, and the tire pressures and suspension clicks you log with each session. An Event Pass or Season Pass also compares the morning with the afternoon once a day has two or more sessions.</p>
+    <p>The free RaceBox app already shows lap times and a speed trace. MotoTrackIQ adds the paddock debrief: a printable PDF, plain-English rule-based notes from your own file, and the tire pressures and suspension clicks you log with each session. An Event Pass or Season Pass also compares the morning with the afternoon once a day has two or more sessions. Session files are tested and validated with RaceBox. Most lap timer apps can export a CSV or GPX — give yours a try.</p>
     <div class="hero-actions">
       <button class="btn btn-primary" style="font-size:1rem; padding:16px 32px;" onclick="showPage('auth'); switchTab('register')">Create your account</button>
       <button class="btn btn-secondary" style="font-size:1rem; padding:16px 32px;" onclick="showPage('demo')">🎬 See Demo</button>
@@ -357,7 +358,7 @@
   </div>
   <div class="container">
     <p class="section-label">Core Features</p>
-    <p style="text-align:center; max-width:680px; margin:-6px auto 26px; font-size:13px; color:var(--muted);">Upload a <strong>CSV or GPX</strong> export from RaceBox or any compatible lap timer. The debrief is rule-based and calculated from that file.</p>
+    <p style="text-align:center; max-width:680px; margin:-6px auto 26px; font-size:13px; color:var(--muted);">Tested and validated with <strong>RaceBox</strong> CSV and GPX. Most lap timer apps can export a CSV or GPX — give yours a try. The debrief is rule-based and calculated from that file.</p>
     <div class="feature-grid">
       <div class="feature-card">
         <div class="feature-icon">📄</div>
@@ -378,7 +379,7 @@
     <hr class="divider" style="margin: 50px 0 40px;">
     <p class="section-label">How It Works</p>
     <div class="steps">
-      <div class="step"><div class="step-num">1</div><h4>Upload CSV or GPX</h4><p>Export the session from RaceBox or a compatible lap timer and drop the file in.</p></div>
+      <div class="step"><div class="step-num">1</div><h4>Upload CSV or GPX</h4><p>Tested and validated with RaceBox. Most lap timer apps can export a CSV or GPX — give yours a try, then drop the file in.</p></div>
       <div class="step"><div class="step-num">2</div><h4>Rule-based debrief</h4><p>Lap times, a speed-heat map, traces, and plain-English notes — calculated from your file.</p></div>
       <div class="step"><div class="step-num">3</div><h4>Print the PDF</h4><p>Download the debrief PDF. An Event Pass or Season Pass can also compare morning and afternoon once the day has two or more sessions.</p></div>
     </div>
@@ -401,7 +402,8 @@
 <div class="page" id="page-upload">
   <div class="container">
     <h2 style="margin-bottom:8px;">Upload Session Data</h2>
-    <p class="text-muted" style="margin-bottom:8px; font-size:14px;">Accepts RaceBox CSV or GPX exports · Max 50MB</p>
+    <p class="text-muted" style="margin-bottom:8px; font-size:14px;">Tested and validated with RaceBox CSV and GPX · Max 50MB</p>
+    <p class="text-muted" style="margin-bottom:8px; font-size:13px;">Most lap timer apps can export a CSV or GPX — give yours a try.</p>
     <p class="text-muted" style="margin-bottom:28px; font-size:13px;">One credit covers one session: saving it and the PDF. Downloading that PDF again is free.</p>
 
     <input type="file" id="fileInput" accept=".csv,.gpx" aria-label="Session CSV or GPX" tabindex="-1">
@@ -409,7 +411,8 @@
       <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Choose a CSV or GPX file">
         <div class="dz-icon">📂</div>
         <h3>Drop your CSV or GPX here</h3>
-        <p>or click to browse · RaceBox CSV &amp; GPX track files supported</p>
+        <p>or click to browse</p>
+        <p>Tested and validated with RaceBox. Most lap timer apps can export CSV or GPX — give yours a try.</p>
       </div>
     </div>
     <p id="uploadError" class="setup-error" role="alert" hidden></p>
@@ -716,7 +719,7 @@
       <div class="empty-state" id="sessionsEmpty" style="display:none;">
         <div class="icon">🏁</div>
         <h3>No sessions yet</h3>
-        <p>Upload your first RaceBox CSV to get started.</p>
+        <p>Upload a session file to get started. Tested and validated with RaceBox. Most lap timer apps can export CSV or GPX — give yours a try.</p>
         <button class="btn btn-primary" onclick="requireAuth(() => showPage('upload'))">Upload CSV</button>
       </div>
       <div class="empty-state" id="sessionsDailyEmpty" style="display:none;">
@@ -797,8 +800,9 @@
     <div style="text-align:center; padding: 40px 0 32px;">
       <div class="beta-badge">🏁 Real Race Data</div>
       <h2 style="font-size:2rem; font-weight:800; margin:14px 0 10px;">See What You'll Get</h2>
-      <p class="text-muted" style="font-size:1rem; max-width:560px; margin:0 auto 6px;">A real race session — <strong style="color:#e2e8f0;">VRRA Round 2, Calabogie Motorsports Park</strong>, SV650. Every number below came straight out of a RaceBox CSV. This is exactly what lands in your dashboard after you upload.</p>
-      <p style="font-size:12px; color:var(--muted); max-width:560px; margin:0 auto;">5.05&nbsp;km circuit · 20 corners · afternoon race session</p>
+      <p class="text-muted" style="font-size:1rem; max-width:640px; margin:0 auto 6px;">A real race session — <strong style="color:#e2e8f0;">VRRA Round 2, Calabogie Motorsports Park</strong>, SV650. Every number below came straight out of a RaceBox CSV. This is exactly what lands in your dashboard after you upload.</p>
+      <p style="font-size:12px; color:var(--muted); max-width:640px; margin:8px auto 0;">Tested and validated with RaceBox. Most lap timer apps can export CSV or GPX — give yours a try.</p>
+      <p style="font-size:12px; color:var(--muted); max-width:640px; margin:8px auto 0;">5.05&nbsp;km circuit · 20 corners · afternoon race session</p>
       <button class="btn btn-primary" style="margin-top:18px;" onclick="showPage('auth'); switchTab('register')">Create your account</button>
     </div>
 
