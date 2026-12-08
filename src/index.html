@@ -323,7 +323,8 @@
 <!-- ── Navigation ── -->
 <nav>
   <a class="nav-logo" href="#" onclick="showPage('home')"><img src="./logo.png" alt="MotoTrackIQ"></a>
-  <button class="nav-link" id="navDemo" onclick="showPage('demo')">🎬 Demo</button>
+  <!-- Nav Demo stays in the markup and is hidden until the walkthrough is ready. Remove hidden to show it again. -->
+  <button class="nav-link" id="navDemo" hidden onclick="showPage('demo')">🎬 Demo</button>
   <button class="nav-link" id="navPricing" onclick="showPage('membership')">Pricing</button>
   <button class="nav-link" id="navSample" onclick="showPage('demo')" title="On-screen sample of a real session. A downloadable sample PDF is not published.">Sample PDF</button>
   <button class="nav-link accent" id="navBeta" onclick="showPage('auth'); switchTab('register')">Sign up</button>
