@@ -147,7 +147,7 @@
     .hero-logo { width: 420px; max-width: 82%; height: auto; margin: 0 auto 26px; display: block; filter: drop-shadow(0 6px 24px rgba(249,115,22,0.18)); }
     .hero h1 { font-size: 2.8rem; font-weight: 800; line-height: 1.15; margin-bottom: 18px; }
     .hero h1 span { background: linear-gradient(135deg, #f97316 0%, #ea580c 40%, #38bdf8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-    .hero p { font-size: 1.1rem; color: var(--muted); max-width: 580px; margin: 0 auto 36px; line-height: 1.7; }
+    .hero p { font-size: 1.1rem; color: var(--muted); max-width: 720px; margin: 0 auto 36px; line-height: 1.7; }
     .hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
     .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 900px; margin: 60px auto 0; }
     .feature-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 28px 22px; text-align: center; }
@@ -172,7 +172,8 @@
     .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: rgba(255,107,53,.04); }
     .drop-zone .dz-icon { font-size: 3rem; margin-bottom: 16px; }
     .drop-zone h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
-    .drop-zone p { font-size: 13px; color: var(--muted); }
+    .drop-zone p { font-size: 13px; color: var(--muted); line-height: 1.5; max-width: 520px; margin-left: auto; margin-right: auto; }
+    .drop-zone p + p { margin-top: 8px; }
     /* Kept out of the drop zone and off-screen. display:none breaks a second
        pick on some phones, and a file input inside the clickable zone reopens
        the dialog when its click bubbles. */
@@ -283,12 +284,26 @@
     .setup-subhead { font-size: 12px; font-weight: 600; color: var(--text); margin: 2px 0 0; }
     .setup-triple { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .setup-grid .form-group, .setup-triple .form-group { margin-bottom: 0; }
+    .setup-advanced { margin-top: 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .setup-advanced > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-weight: 700; }
+    .setup-advanced > summary::-webkit-details-marker { display: none; }
+    .setup-advanced > summary::before { content: '▸'; color: var(--muted); font-size: 12px; }
+    .setup-advanced[open] > summary::before { content: '▾'; }
+    .setup-advanced > summary:focus { outline: none; }
+    .setup-advanced > summary:focus-visible { box-shadow: inset 0 0 0 2px rgba(56,189,248,.45); border-radius: 10px; }
+    .setup-advanced-body { padding: 0 14px 14px; }
     .setup-save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
     .setup-save-row .setup-save-note { margin: 0; flex: 1; min-width: 180px; }
     .setup-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .setup-chip { background: rgba(249,115,22,.12); color: #fdba74; font-weight: 600; }
     .setup-diff { color: var(--muted); }
 
+    @media (max-width: 720px) {
+      nav { flex-wrap: wrap; height: auto; min-height: 56px; padding: 8px 12px; row-gap: 2px; }
+      .nav-spacer { display: none; }
+      .nav-logo { margin-right: 8px; }
+      .nav-link { padding: 6px 8px; font-size: 13px; }
+    }
     @media (max-width: 640px) {
       .hero h1 { font-size: 1.9rem; }
       .hero-logo { width: 300px; margin-bottom: 18px; }
@@ -309,6 +324,8 @@
 <nav>
   <a class="nav-logo" href="#" onclick="showPage('home')"><img src="./logo.png" alt="MotoTrackIQ"></a>
   <button class="nav-link" id="navDemo" onclick="showPage('demo')">🎬 Demo</button>
+  <button class="nav-link" id="navPricing" onclick="showPage('membership')">Pricing</button>
+  <button class="nav-link" id="navSample" onclick="showPage('demo')" title="On-screen sample of a real session. A downloadable sample PDF is not published.">Sample PDF</button>
   <button class="nav-link accent" id="navBeta" onclick="showPage('auth'); switchTab('register')">Sign up</button>
   <div class="nav-spacer"></div>
   <button class="nav-link" id="authBtn" onclick="showPage('auth')">Login</button>
@@ -332,8 +349,8 @@
   <div class="hero">
     <img class="hero-logo" src="./logo.png" alt="MotoTrackIQ">
     <div class="beta-badge">Open signup · Ontario riders</div>
-    <h1>Data-Driven<br><span>Track Day Analytics</span></h1>
-    <p>Upload your raw session data in CSV format (RaceBox or any compatible lap timer). Get professional lap reports, speed traces, and rule-based insights from your own laps — built for riders who want to go faster.</p>
+    <h1>Your whole track day,<br><span>in one debrief</span></h1>
+    <p>The free RaceBox app already shows lap times and a speed trace. MotoTrackIQ adds the paddock debrief: a printable PDF, plain-English rule-based notes from your own file, and the tire pressures and suspension clicks you log with each session. An Event Pass or Season Pass also compares the morning with the afternoon once a day has two or more sessions. Session files are tested and validated with RaceBox. Most lap timer apps can export a CSV or GPX — give yours a try.</p>
     <div class="hero-actions">
       <button class="btn btn-primary" style="font-size:1rem; padding:16px 32px;" onclick="showPage('auth'); switchTab('register')">Create your account</button>
       <button class="btn btn-secondary" style="font-size:1rem; padding:16px 32px;" onclick="showPage('demo')">🎬 See Demo</button>
@@ -341,30 +358,30 @@
   </div>
   <div class="container">
     <p class="section-label">Core Features</p>
-    <p style="text-align:center; max-width:640px; margin:-6px auto 26px; font-size:13px; color:var(--muted);"><strong style="color:#38bdf8;">Phase 1:</strong> Upload your session data as a <strong>CSV or GPX file</strong> exported from RaceBox or any compatible lap timer. That's all you need to get started.</p>
+    <p style="text-align:center; max-width:680px; margin:-6px auto 26px; font-size:13px; color:var(--muted);">Tested and validated with <strong>RaceBox</strong> CSV and GPX. Most lap timer apps can export a CSV or GPX — give yours a try. The debrief is rule-based and calculated from that file.</p>
     <div class="feature-grid">
       <div class="feature-card">
         <div class="feature-icon">📄</div>
-        <h3>Professional Reports</h3>
-        <p>Downloadable PDF with lap breakdown, speed analysis, and rule-based notes.</p>
+        <h3>Printable debrief PDF</h3>
+        <p>A session PDF with the speed-heat map, speed and G-force traces, lap times, and plain-English rule-based notes.</p>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">📈</div>
-        <h3>Speed Trace Analysis</h3>
-        <p>Visualise top speed, braking points, and corner exit across every lap.</p>
+        <div class="feature-icon">🌅</div>
+        <h3>Morning to afternoon</h3>
+        <p>An Event Pass or Season Pass compares every session from the same day, including the morning best and the afternoon best, once that day has two or more.</p>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">🔁</div>
-        <h3>Lap Comparison</h3>
-        <p>Overlay your best lap against any other to find where time is lost.</p>
+        <div class="feature-icon">🔧</div>
+        <h3>Setup beside the laps</h3>
+        <p>Log cold and hot tire pressures and suspension clicks with the session, then see those notes next to the day's lap-time changes.</p>
       </div>
     </div>
     <hr class="divider" style="margin: 50px 0 40px;">
     <p class="section-label">How It Works</p>
     <div class="steps">
-      <div class="step"><div class="step-num">1</div><h4>Upload CSV</h4><p>Export your raw data from RaceBox (or a compatible lap timer) and drag it in.</p></div>
-      <div class="step"><div class="step-num">2</div><h4>Smart Analytics</h4><p>Lap detection, speed trace, and sector analysis from your own file — all automatic.</p></div>
-      <div class="step"><div class="step-num">3</div><h4>Download Report</h4><p>Get a professional PDF ready for your debrief.</p></div>
+      <div class="step"><div class="step-num">1</div><h4>Upload CSV or GPX</h4><p>Tested and validated with RaceBox. Most lap timer apps can export a CSV or GPX — give yours a try, then drop the file in.</p></div>
+      <div class="step"><div class="step-num">2</div><h4>Rule-based debrief</h4><p>Lap times, a speed-heat map, traces, and plain-English notes — calculated from your file.</p></div>
+      <div class="step"><div class="step-num">3</div><h4>Print the PDF</h4><p>Download the debrief PDF. An Event Pass or Season Pass can also compare morning and afternoon once the day has two or more sessions.</p></div>
     </div>
     <hr class="divider" style="margin: 50px 0 30px;">
     <div style="text-align:center; padding-bottom:40px;">
@@ -385,7 +402,8 @@
 <div class="page" id="page-upload">
   <div class="container">
     <h2 style="margin-bottom:8px;">Upload Session Data</h2>
-    <p class="text-muted" style="margin-bottom:8px; font-size:14px;">Accepts RaceBox CSV or GPX exports · Max 50MB</p>
+    <p class="text-muted" style="margin-bottom:8px; font-size:14px;">Tested and validated with RaceBox CSV and GPX · Max 50MB</p>
+    <p class="text-muted" style="margin-bottom:8px; font-size:13px;">Most lap timer apps can export a CSV or GPX — give yours a try.</p>
     <p class="text-muted" style="margin-bottom:28px; font-size:13px;">One credit covers one session: saving it and the PDF. Downloading that PDF again is free.</p>
 
     <input type="file" id="fileInput" accept=".csv,.gpx" aria-label="Session CSV or GPX" tabindex="-1">
@@ -393,7 +411,8 @@
       <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Choose a CSV or GPX file">
         <div class="dz-icon">📂</div>
         <h3>Drop your CSV or GPX here</h3>
-        <p>or click to browse · RaceBox CSV &amp; GPX track files supported</p>
+        <p>or click to browse</p>
+        <p>Tested and validated with RaceBox. Most lap timer apps can export CSV or GPX — give yours a try.</p>
       </div>
     </div>
     <p id="uploadError" class="setup-error" role="alert" hidden></p>
@@ -434,7 +453,7 @@
           <span class="setup-optional">optional</span>
         </summary>
         <div class="setup-body">
-          <p class="setup-hint">Optional. Leave this blank and Save works the same way it does today. Values you add are shown next to lap-time changes as something that changed with the session. They are not treated as the cause.</p>
+          <p class="setup-hint">Optional. Log the cold and hot tire pressures you ran, and use Advanced Bike Setup for suspension clicks and the rest of the bike. Those details stay with this session. The daily progress summary places them next to the lap-time change when the day has another session, so you can track what you tried and what you want to repeat.</p>
           <div class="setup-actions">
             <button type="button" class="btn btn-secondary btn-sm" id="setupCopyBtn">Copy last setup</button>
             <button type="button" class="btn btn-secondary btn-sm" id="setupClearBtn">Clear</button>
@@ -453,32 +472,6 @@
             </div>
           </div>
 
-          <div class="setup-units" aria-label="Display units">
-            <div class="unit-group" role="radiogroup" aria-label="Temperature unit">
-              <span class="unit-group-label">Temperature</span>
-              <button type="button" class="unit-btn" data-setup-unit data-dim="temp" data-unit="C" role="radio" aria-checked="true">°C</button>
-              <button type="button" class="unit-btn" data-setup-unit data-dim="temp" data-unit="F" role="radio" aria-checked="false">°F</button>
-            </div>
-            <div class="unit-group" role="radiogroup" aria-label="Pressure unit">
-              <span class="unit-group-label">Pressure</span>
-              <button type="button" class="unit-btn" data-setup-unit data-dim="pressure" data-unit="psi" role="radio" aria-checked="true">psi</button>
-              <button type="button" class="unit-btn" data-setup-unit data-dim="pressure" data-unit="kPa" role="radio" aria-checked="false">kPa</button>
-              <button type="button" class="unit-btn" data-setup-unit data-dim="pressure" data-unit="bar" role="radio" aria-checked="false">bar</button>
-            </div>
-            <div class="unit-group" role="radiogroup" aria-label="Weight unit">
-              <span class="unit-group-label">Weight</span>
-              <button type="button" class="unit-btn" data-setup-unit data-dim="weight" data-unit="kg" role="radio" aria-checked="true">kg</button>
-              <button type="button" class="unit-btn" data-setup-unit data-dim="weight" data-unit="lb" role="radio" aria-checked="false">lb</button>
-            </div>
-            <div class="unit-group" role="radiogroup" aria-label="Fuel unit">
-              <span class="unit-group-label">Fuel</span>
-              <button type="button" class="unit-btn" data-setup-unit data-dim="fuel" data-unit="pct" role="radio" aria-checked="true">%</button>
-              <button type="button" class="unit-btn" data-setup-unit data-dim="fuel" data-unit="L" role="radio" aria-checked="false">L</button>
-            </div>
-          </div>
-          <p class="setup-hint" style="margin-top:-6px;">Units are remembered on this device. Speed stays km/h and lengths stay mm.</p>
-
-          <h4 class="setup-section">Conditions</h4>
           <div class="setup-grid">
             <div class="form-group">
               <label for="setupSurface">Surface</label>
@@ -490,48 +483,19 @@
                 <option value="green">Green</option>
               </select>
             </div>
-            <div class="form-group">
-              <label for="setupSessionType">Session type</label>
-              <select id="setupSessionType" data-setup-key="sessionType">
-                <option value="">—</option>
-                <option value="practice">Practice</option>
-                <option value="qualifying">Qualifying</option>
-                <option value="race">Race</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="setupTrackTemp">Track temp <span data-suffix="temp">°C</span></label>
-              <input id="setupTrackTemp" type="number" inputmode="decimal" data-setup-key="trackTempC">
-            </div>
-            <div class="form-group">
-              <label for="setupAirTemp">Air temp <span data-suffix="temp">°C</span></label>
-              <input id="setupAirTemp" type="number" inputmode="decimal" data-setup-key="airTempC">
-            </div>
-            <div class="form-group">
-              <label for="setupHumidity">Humidity %</label>
-              <input id="setupHumidity" type="number" inputmode="decimal" min="0" max="100" step="1" data-setup-key="humidityPct">
-            </div>
-            <div class="form-group">
-              <label for="setupWind">Wind km/h</label>
-              <input id="setupWind" type="number" inputmode="decimal" min="0" max="120" step="0.1" data-setup-key="windKph">
+          </div>
+
+          <div class="setup-units" aria-label="Pressure unit">
+            <div class="unit-group" role="radiogroup" aria-label="Pressure unit">
+              <span class="unit-group-label">Pressure</span>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="pressure" data-unit="psi" role="radio" aria-checked="true">psi</button>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="pressure" data-unit="kPa" role="radio" aria-checked="false">kPa</button>
+              <button type="button" class="unit-btn" data-setup-unit data-dim="pressure" data-unit="bar" role="radio" aria-checked="false">bar</button>
             </div>
           </div>
 
-          <h4 class="setup-section">Tires</h4>
+          <h4 class="setup-section">Tire pressures</h4>
           <div class="setup-grid">
-            <div class="form-group">
-              <label for="setupTireBrand">Brand</label>
-              <input id="setupTireBrand" type="text" maxlength="64" autocomplete="off" data-setup-key="brand">
-            </div>
-            <div class="form-group">
-              <label for="setupTireCompound">Compound</label>
-              <input id="setupTireCompound" type="text" maxlength="64" autocomplete="off" data-setup-key="compound">
-            </div>
-            <div class="form-group">
-              <label for="setupHeatCycles">Heat cycles</label>
-              <input id="setupHeatCycles" type="number" inputmode="numeric" min="0" max="40" step="1" data-setup-key="ageHeatCycles">
-            </div>
             <div class="setup-span">
               <p class="setup-subhead">Front</p>
               <div class="setup-grid">
@@ -560,100 +524,170 @@
             </div>
           </div>
 
-          <h4 class="setup-section">Bike</h4>
-          <div class="setup-grid">
-            <div class="form-group">
-              <label for="setupFuel">Fuel <span data-suffix="fuel">%</span></label>
-              <input id="setupFuel" type="number" inputmode="decimal" data-setup-key="fuelPct">
-            </div>
-            <div class="form-group" id="setupFuelCapacityWrap" hidden>
-              <label for="setupFuelCapacity">Tank capacity L</label>
-              <input id="setupFuelCapacity" type="number" inputmode="decimal" min="1" max="40" step="0.1" placeholder="1–40">
-            </div>
-            <div class="form-group">
-              <label for="setupFuelType">Fuel type</label>
-              <input id="setupFuelType" type="text" maxlength="64" autocomplete="off" data-setup-key="fuelType">
-            </div>
-            <div class="form-group">
-              <label for="setupEngineTemp">Engine temp <span data-suffix="temp">°C</span></label>
-              <input id="setupEngineTemp" type="number" inputmode="decimal" data-setup-key="engineTempC">
-            </div>
-            <div class="form-group">
-              <label for="setupEngineMap">Engine map</label>
-              <input id="setupEngineMap" type="text" maxlength="64" autocomplete="off" data-setup-key="engineMap">
-            </div>
-            <div class="form-group">
-              <label for="setupRideFront">Ride height front mm</label>
-              <input id="setupRideFront" type="number" inputmode="decimal" min="-50" max="400" step="0.1" data-setup-key="rideFront">
-            </div>
-            <div class="form-group">
-              <label for="setupRideRear">Ride height rear mm</label>
-              <input id="setupRideRear" type="number" inputmode="decimal" min="-50" max="400" step="0.1" data-setup-key="rideRear">
-            </div>
-            <div class="form-group">
-              <label for="setupGearFront">Front sprocket teeth</label>
-              <input id="setupGearFront" type="number" inputmode="numeric" min="8" max="30" step="1" data-setup-key="gearFront">
-            </div>
-            <div class="form-group">
-              <label for="setupGearRear">Rear sprocket teeth</label>
-              <input id="setupGearRear" type="number" inputmode="numeric" min="20" max="90" step="1" data-setup-key="gearRear">
-            </div>
-            <div class="setup-span">
-              <p class="setup-subhead">Front suspension</p>
-              <div class="setup-triple">
-                <div class="form-group">
-                  <label for="setupSusFrontPreload">Preload</label>
-                  <input id="setupSusFrontPreload" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susFrontPreload">
+          <details id="setupAdvanced" class="setup-advanced">
+            <summary>Advanced Bike Setup <span class="setup-optional">optional</span></summary>
+            <div class="setup-advanced-body">
+              <div class="setup-units" aria-label="Other display units">
+                <div class="unit-group" role="radiogroup" aria-label="Temperature unit">
+                  <span class="unit-group-label">Temperature</span>
+                  <button type="button" class="unit-btn" data-setup-unit data-dim="temp" data-unit="C" role="radio" aria-checked="true">°C</button>
+                  <button type="button" class="unit-btn" data-setup-unit data-dim="temp" data-unit="F" role="radio" aria-checked="false">°F</button>
                 </div>
-                <div class="form-group">
-                  <label for="setupSusFrontComp">Compression</label>
-                  <input id="setupSusFrontComp" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susFrontCompression">
+                <div class="unit-group" role="radiogroup" aria-label="Weight unit">
+                  <span class="unit-group-label">Weight</span>
+                  <button type="button" class="unit-btn" data-setup-unit data-dim="weight" data-unit="kg" role="radio" aria-checked="true">kg</button>
+                  <button type="button" class="unit-btn" data-setup-unit data-dim="weight" data-unit="lb" role="radio" aria-checked="false">lb</button>
                 </div>
-                <div class="form-group">
-                  <label for="setupSusFrontRebound">Rebound</label>
-                  <input id="setupSusFrontRebound" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susFrontRebound">
+                <div class="unit-group" role="radiogroup" aria-label="Fuel unit">
+                  <span class="unit-group-label">Fuel</span>
+                  <button type="button" class="unit-btn" data-setup-unit data-dim="fuel" data-unit="pct" role="radio" aria-checked="true">%</button>
+                  <button type="button" class="unit-btn" data-setup-unit data-dim="fuel" data-unit="L" role="radio" aria-checked="false">L</button>
                 </div>
               </div>
-            </div>
-            <div class="setup-span">
-              <p class="setup-subhead">Rear suspension</p>
-              <div class="setup-triple">
-                <div class="form-group">
-                  <label for="setupSusRearPreload">Preload</label>
-                  <input id="setupSusRearPreload" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susRearPreload">
-                </div>
-                <div class="form-group">
-                  <label for="setupSusRearComp">Compression</label>
-                  <input id="setupSusRearComp" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susRearCompression">
-                </div>
-                <div class="form-group">
-                  <label for="setupSusRearRebound">Rebound</label>
-                  <input id="setupSusRearRebound" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susRearRebound">
-                </div>
-              </div>
-            </div>
-          </div>
+              <p class="setup-hint" style="margin-top:-6px;">Units are remembered on this device. Speed stays km/h and lengths stay mm.</p>
 
-          <h4 class="setup-section">Rider</h4>
-          <div class="setup-grid">
-            <div class="form-group">
-              <label for="setupWeight">Weight <span data-suffix="weight">kg</span></label>
-              <input id="setupWeight" type="number" inputmode="decimal" data-setup-key="weightKg">
+              <h4 class="setup-section">Conditions</h4>
+              <div class="setup-grid">
+                <div class="form-group">
+                  <label for="setupSessionType">Session type</label>
+                  <select id="setupSessionType" data-setup-key="sessionType">
+                    <option value="">—</option>
+                    <option value="practice">Practice</option>
+                    <option value="qualifying">Qualifying</option>
+                    <option value="race">Race</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="setupTrackTemp">Track temp <span data-suffix="temp">°C</span></label>
+                  <input id="setupTrackTemp" type="number" inputmode="decimal" data-setup-key="trackTempC">
+                </div>
+                <div class="form-group">
+                  <label for="setupAirTemp">Air temp <span data-suffix="temp">°C</span></label>
+                  <input id="setupAirTemp" type="number" inputmode="decimal" data-setup-key="airTempC">
+                </div>
+                <div class="form-group">
+                  <label for="setupHumidity">Humidity %</label>
+                  <input id="setupHumidity" type="number" inputmode="decimal" min="0" max="100" step="1" data-setup-key="humidityPct">
+                </div>
+                <div class="form-group">
+                  <label for="setupWind">Wind km/h</label>
+                  <input id="setupWind" type="number" inputmode="decimal" min="0" max="120" step="0.1" data-setup-key="windKph">
+                </div>
+              </div>
+
+              <h4 class="setup-section">Tires</h4>
+              <div class="setup-grid">
+                <div class="form-group">
+                  <label for="setupTireBrand">Brand</label>
+                  <input id="setupTireBrand" type="text" maxlength="64" autocomplete="off" data-setup-key="brand">
+                </div>
+                <div class="form-group">
+                  <label for="setupTireCompound">Compound</label>
+                  <input id="setupTireCompound" type="text" maxlength="64" autocomplete="off" data-setup-key="compound">
+                </div>
+                <div class="form-group">
+                  <label for="setupHeatCycles">Heat cycles</label>
+                  <input id="setupHeatCycles" type="number" inputmode="numeric" min="0" max="40" step="1" data-setup-key="ageHeatCycles">
+                </div>
+              </div>
+
+              <h4 class="setup-section">Bike</h4>
+              <div class="setup-grid">
+                <div class="form-group">
+                  <label for="setupFuel">Fuel <span data-suffix="fuel">%</span></label>
+                  <input id="setupFuel" type="number" inputmode="decimal" data-setup-key="fuelPct">
+                </div>
+                <div class="form-group" id="setupFuelCapacityWrap" hidden>
+                  <label for="setupFuelCapacity">Tank capacity L</label>
+                  <input id="setupFuelCapacity" type="number" inputmode="decimal" min="1" max="40" step="0.1" placeholder="1–40">
+                </div>
+                <div class="form-group">
+                  <label for="setupFuelType">Fuel type</label>
+                  <input id="setupFuelType" type="text" maxlength="64" autocomplete="off" data-setup-key="fuelType">
+                </div>
+                <div class="form-group">
+                  <label for="setupEngineTemp">Engine temp <span data-suffix="temp">°C</span></label>
+                  <input id="setupEngineTemp" type="number" inputmode="decimal" data-setup-key="engineTempC">
+                </div>
+                <div class="form-group">
+                  <label for="setupEngineMap">Engine map</label>
+                  <input id="setupEngineMap" type="text" maxlength="64" autocomplete="off" data-setup-key="engineMap">
+                </div>
+                <div class="form-group">
+                  <label for="setupRideFront">Ride height front mm</label>
+                  <input id="setupRideFront" type="number" inputmode="decimal" min="-50" max="400" step="0.1" data-setup-key="rideFront">
+                </div>
+                <div class="form-group">
+                  <label for="setupRideRear">Ride height rear mm</label>
+                  <input id="setupRideRear" type="number" inputmode="decimal" min="-50" max="400" step="0.1" data-setup-key="rideRear">
+                </div>
+                <div class="form-group">
+                  <label for="setupGearFront">Front sprocket teeth</label>
+                  <input id="setupGearFront" type="number" inputmode="numeric" min="8" max="30" step="1" data-setup-key="gearFront">
+                </div>
+                <div class="form-group">
+                  <label for="setupGearRear">Rear sprocket teeth</label>
+                  <input id="setupGearRear" type="number" inputmode="numeric" min="20" max="90" step="1" data-setup-key="gearRear">
+                </div>
+                <div class="setup-span">
+                  <p class="setup-subhead">Front suspension</p>
+                  <div class="setup-triple">
+                    <div class="form-group">
+                      <label for="setupSusFrontPreload">Preload</label>
+                      <input id="setupSusFrontPreload" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susFrontPreload">
+                    </div>
+                    <div class="form-group">
+                      <label for="setupSusFrontComp">Compression</label>
+                      <input id="setupSusFrontComp" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susFrontCompression">
+                    </div>
+                    <div class="form-group">
+                      <label for="setupSusFrontRebound">Rebound</label>
+                      <input id="setupSusFrontRebound" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susFrontRebound">
+                    </div>
+                  </div>
+                </div>
+                <div class="setup-span">
+                  <p class="setup-subhead">Rear suspension</p>
+                  <div class="setup-triple">
+                    <div class="form-group">
+                      <label for="setupSusRearPreload">Preload</label>
+                      <input id="setupSusRearPreload" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susRearPreload">
+                    </div>
+                    <div class="form-group">
+                      <label for="setupSusRearComp">Compression</label>
+                      <input id="setupSusRearComp" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susRearCompression">
+                    </div>
+                    <div class="form-group">
+                      <label for="setupSusRearRebound">Rebound</label>
+                      <input id="setupSusRearRebound" type="number" inputmode="decimal" min="0" max="40" step="1" data-setup-key="susRearRebound">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <h4 class="setup-section">Rider</h4>
+              <div class="setup-grid">
+                <div class="form-group">
+                  <label for="setupWeight">Weight <span data-suffix="weight">kg</span></label>
+                  <input id="setupWeight" type="number" inputmode="decimal" data-setup-key="weightKg">
+                </div>
+                <div class="form-group">
+                  <label for="setupRating">Rating 1–5</label>
+                  <input id="setupRating" type="number" inputmode="numeric" min="1" max="5" step="1" data-setup-key="rating">
+                </div>
+                <div class="form-group setup-span">
+                  <label for="setupNotes">Notes</label>
+                  <textarea id="setupNotes" maxlength="500" rows="3" data-setup-key="notes" placeholder="Optional. 500 characters max."></textarea>
+                </div>
+              </div>
             </div>
-            <div class="form-group">
-              <label for="setupRating">Rating 1–5</label>
-              <input id="setupRating" type="number" inputmode="numeric" min="1" max="5" step="1" data-setup-key="rating">
-            </div>
-            <div class="form-group setup-span">
-              <label for="setupNotes">Notes</label>
-              <textarea id="setupNotes" maxlength="500" rows="3" data-setup-key="notes" placeholder="Optional. 500 characters max."></textarea>
-            </div>
-          </div>
+          </details>
         </div>
       </details>
       <div class="setup-save-row">
         <button type="button" class="btn btn-primary btn-sm" id="saveSessionBtn" onclick="saveSession()">💾 Save Session</button>
-        <p class="setup-save-note">Leave the panel blank to save this session the same way as before.</p>
+        <p class="setup-save-note">You can save this session without filling any of this in.</p>
       </div>
     </div>
   </div>
@@ -685,7 +719,7 @@
       <div class="empty-state" id="sessionsEmpty" style="display:none;">
         <div class="icon">🏁</div>
         <h3>No sessions yet</h3>
-        <p>Upload your first RaceBox CSV to get started.</p>
+        <p>Upload a session file to get started. Tested and validated with RaceBox. Most lap timer apps can export CSV or GPX — give yours a try.</p>
         <button class="btn btn-primary" onclick="requireAuth(() => showPage('upload'))">Upload CSV</button>
       </div>
       <div class="empty-state" id="sessionsDailyEmpty" style="display:none;">
@@ -766,8 +800,9 @@
     <div style="text-align:center; padding: 40px 0 32px;">
       <div class="beta-badge">🏁 Real Race Data</div>
       <h2 style="font-size:2rem; font-weight:800; margin:14px 0 10px;">See What You'll Get</h2>
-      <p class="text-muted" style="font-size:1rem; max-width:560px; margin:0 auto 6px;">A real race session — <strong style="color:#e2e8f0;">VRRA Round 2, Calabogie Motorsports Park</strong>, SV650. Every number below came straight out of a RaceBox CSV. This is exactly what lands in your dashboard after you upload.</p>
-      <p style="font-size:12px; color:var(--muted); max-width:560px; margin:0 auto;">5.05&nbsp;km circuit · 20 corners · afternoon race session</p>
+      <p class="text-muted" style="font-size:1rem; max-width:640px; margin:0 auto 6px;">A real race session — <strong style="color:#e2e8f0;">VRRA Round 2, Calabogie Motorsports Park</strong>, SV650. Every number below came straight out of a RaceBox CSV. This is exactly what lands in your dashboard after you upload.</p>
+      <p style="font-size:12px; color:var(--muted); max-width:640px; margin:8px auto 0;">Tested and validated with RaceBox. Most lap timer apps can export CSV or GPX — give yours a try.</p>
+      <p style="font-size:12px; color:var(--muted); max-width:640px; margin:8px auto 0;">5.05&nbsp;km circuit · 20 corners · afternoon race session</p>
       <button class="btn btn-primary" style="margin-top:18px;" onclick="showPage('auth'); switchTab('register')">Create your account</button>
     </div>
 
@@ -826,7 +861,7 @@
           <p style="font-size:14px; line-height:1.6;">Your slowest point is the tightest hairpin on the map — every km/h of minimum corner speed there compounds down the following straight. A later brake and earlier throttle pickup is the clearest place to find your next tenths.</p>
         </div>
       </div>
-      <p style="font-size:12px; color:var(--muted); margin-top:16px; line-height:1.6;">The full report goes deeper — corner-by-corner entry/apex/exit speeds, lean-angle traces, braking &amp; acceleration G, sector splits, and a lap-by-lap breakdown across all 20 named turns. <strong style="color:#94a3b8;">Available to riders on the platform.</strong></p>
+      <p style="font-size:12px; color:var(--muted); margin-top:16px; line-height:1.6;">The printable PDF includes this speed-heat map, a speed trace, a combined G-force trace, lap-by-lap times with top speed and peak G, and plain-English rule-based notes. When the file includes lean angle, the report quotes the peak. When it includes separate braking and cornering readings, those figures are quoted too. Sector pace uses three equal parts of each lap.</p>
     </div>
 
     <div style="text-align:center; padding-bottom:50px;">
@@ -850,7 +885,7 @@
         <!-- Login -->
         <div class="auth-form active" id="formLogin">
           <div id="oauth-login" class="oauth-stack"></div>
-          <p class="oauth-note">Existing account? Use the same email you already registered. New riders use Create Account so Ontario residency and the Terms and Privacy Policy are recorded. Marketing emails are optional.</p>
+          <p class="oauth-note">Use the email on your account. A new rider confirms Ontario residency and the Terms after Google or Microsoft returns. Marketing email is optional.</p>
           <div class="oauth-or">or use email</div>
           <div class="form-group"><label>Email</label><input type="email" id="loginEmail" placeholder="you@example.com"></div>
           <div class="form-group"><label>Password</label><input type="password" id="loginPassword" placeholder="Your password"></div>
@@ -858,6 +893,27 @@
           <div id="turnstile-login" class="turnstile-slot"></div>
           <button class="btn btn-primary" style="width:100%;" onclick="doLogin()">Sign In</button>
           <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:18px;">Not a member yet? <a href="#" onclick="switchTab('register'); return false;" style="color:var(--accent);font-weight:600;text-decoration:none;">Create an account →</a></p>
+        </div>
+        <!-- New OAuth rider: Ontario + Terms after the provider returns -->
+        <div class="auth-form" id="formOAuthFinish">
+          <div style="text-align:center;margin-bottom:16px;">
+            <h3 style="margin-bottom:6px;">Finish creating your account</h3>
+            <p style="color:var(--muted);font-size:13px;line-height:1.5;">Google or Microsoft confirmed your email. MotoTrackIQ still needs these before a new account is created. Then continue — the provider asks you to approve once more.</p>
+          </div>
+          <label class="consent-check">
+            <input type="checkbox" id="oauthOntario">
+            <span>I live in Ontario, Canada. MotoTrackIQ currently serves Ontario residents only.</span>
+          </label>
+          <label class="consent-check">
+            <input type="checkbox" id="oauthTerms">
+            <span>I agree to the <a href="/terms.html">Terms of Service</a> and <a href="/privacy.html">Privacy Policy</a>.</span>
+          </label>
+          <label class="consent-check">
+            <input type="checkbox" id="oauthMarketing">
+            <span>Send me track day tips, offers and MotoTrackIQ news. You can unsubscribe anytime.</span>
+          </label>
+          <div id="oauth-finish" class="oauth-stack" style="margin-top:14px;"></div>
+          <button class="btn btn-secondary" style="width:100%;" onclick="switchTab('login')">Back to Sign In</button>
         </div>
         <!-- Forgot Password -->
         <div class="auth-form" id="formForgot">
@@ -1074,7 +1130,7 @@
       </div>
 
     </div>
-    <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:20px;">One credit is one session. The Special Event Bundle is in person only. Pro coaching (corner-by-corner, lean &amp; braking traces, heat maps) is coming soon.</p>
+    <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:20px;">One credit is one session. The Special Event Bundle is in person only. Each session PDF includes the speed-heat map, speed and G-force traces, lap times, and rule-based notes.</p>
     <div style="text-align:center;margin-top:16px;">
       <button class="btn btn-secondary" onclick="showPage('sessions')">Skip for now → Go to my sessions</button>
     </div>
@@ -1346,21 +1402,18 @@ function clearAuth() {
 function updateNav() {
   const btn = document.getElementById('authBtn');
   const dropdown = document.getElementById('userDropdown');
-  const navDemo = document.getElementById('navDemo');
-  const navBeta = document.getElementById('navBeta');
+  const guestNav = ['navDemo', 'navPricing', 'navSample', 'navBeta'];
   if (currentUser) {
     btn.textContent = '👤 ' + currentUser.firstName + ' ▾';
     btn.onclick = toggleUserDropdown;
     if (dropdown) dropdown.style.display = 'none';
-    // Logged-in members don't need the Demo / Sign up entry points.
-    if (navDemo) navDemo.style.display = 'none';
-    if (navBeta) navBeta.style.display = 'none';
+    // Logged-in members reach membership from the account menu.
+    guestNav.forEach((id) => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
   } else {
     btn.textContent = 'Login';
     btn.onclick = () => showPage('auth');
     if (dropdown) dropdown.style.display = 'none';
-    if (navDemo) navDemo.style.display = '';
-    if (navBeta) navBeta.style.display = '';
+    guestNav.forEach((id) => { const el = document.getElementById(id); if (el) el.style.display = ''; });
   }
   renderAccountCredits();
 }
@@ -1795,7 +1848,7 @@ function resetTurnstile(slotId) {
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
 function hideAllAuthForms() {
-  ['formLogin','formRegister','formForgot','formReset','formCheckEmail','formVerifySetPw']
+  ['formLogin','formRegister','formForgot','formReset','formCheckEmail','formVerifySetPw','formOAuthFinish']
     .forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('active'); });
 }
 function switchTab(tab) {
@@ -2058,14 +2111,38 @@ async function handleVerifyLink(token) {
 const OAUTH_ERRORS = {
   missing_email: 'That provider did not share an email address, so no account was created.',
   email_unverified: 'That email was not verified by the provider, so it was not linked to an existing account.',
-  consent_required: 'That provider sign-up did not include marketing consent, so no new account was created. Email sign-up works with or without the optional news box.',
-  ontario_required: 'MotoTrackIQ currently serves Ontario residents. Tick that box on Create Account, then try again.',
+  consent_required: 'Confirm Ontario residency and the Terms below to create your account. Marketing email stays optional.',
+  ontario_required: 'MotoTrackIQ currently serves Ontario residents. Confirm that below to create your account.',
   access_denied: 'Sign-in was cancelled. Nothing was changed.',
   provider_disabled: 'That provider is not available yet.',
   oauth_failed: 'Sign-in could not be completed. Try again.',
   oauth_not_configured: 'That provider is not configured on the server yet.',
   code_expired: 'That sign-in link expired. Try the provider again.'
 };
+
+const OAUTH_PROVIDER_KEY = 'mtiq_oauth_provider';
+
+function oauthConsentFromActiveForm() {
+  const finish = document.getElementById('formOAuthFinish');
+  if (finish && finish.classList.contains('active')) {
+    return {
+      gate: true,
+      ontario: document.getElementById('oauthOntario').checked,
+      terms: document.getElementById('oauthTerms').checked,
+      marketing: document.getElementById('oauthMarketing').checked
+    };
+  }
+  const register = document.getElementById('formRegister');
+  if (register && register.classList.contains('active')) {
+    return {
+      gate: false,
+      ontario: document.getElementById('regOntario').checked,
+      terms: document.getElementById('regTerms').checked,
+      marketing: document.getElementById('regMarketing').checked
+    };
+  }
+  return { gate: false, ontario: false, terms: false, marketing: false };
+}
 
 function oauthButton(provider, label) {
   const a = document.createElement('a');
@@ -2080,6 +2157,7 @@ function oauthButton(provider, label) {
 async function loadOAuthProviders() {
   const login = document.getElementById('oauth-login');
   const register = document.getElementById('oauth-register');
+  const finish = document.getElementById('oauth-finish');
   if (!login || !register) return;
   let providers = ['google', 'microsoft'];
   try {
@@ -2093,6 +2171,7 @@ async function loadOAuthProviders() {
   const labels = { google: 'Google', microsoft: 'Microsoft', facebook: 'Facebook' };
   login.replaceChildren();
   register.replaceChildren();
+  if (finish) finish.replaceChildren();
   providers.forEach((provider) => {
     const label = labels[provider] || provider;
     const signIn = oauthButton(provider, label);
@@ -2101,28 +2180,36 @@ async function loadOAuthProviders() {
     const signUp = oauthButton(provider, label);
     signUp.id = 'oauth-' + provider + '-register';
     register.appendChild(signUp);
+    if (finish) {
+      const again = oauthButton(provider, label);
+      again.id = 'oauth-' + provider + '-finish';
+      finish.appendChild(again);
+    }
   });
 }
 
 function startOAuth(event, provider) {
-  const onRegister = document.getElementById('formRegister').classList.contains('active');
-  if (!onRegister) return true;
-  if (!document.getElementById('regOntario').checked) {
-    event.preventDefault();
-    toast('Confirm Ontario residency before using a provider.', 'error');
-    return false;
+  try { sessionStorage.setItem(OAUTH_PROVIDER_KEY, provider); } catch (_) {}
+  const consent = oauthConsentFromActiveForm();
+  if (consent.gate) {
+    if (!consent.ontario) {
+      event.preventDefault();
+      toast('MotoTrackIQ is currently available only to Ontario residents.', 'error');
+      return false;
+    }
+    if (!consent.terms) {
+      event.preventDefault();
+      toast('Please agree to the Terms of Service and Privacy Policy.', 'error');
+      return false;
+    }
   }
-  if (!document.getElementById('regTerms').checked) {
-    event.preventDefault();
-    toast('Please agree to the Terms of Service and Privacy Policy.', 'error');
-    return false;
-  }
-  const marketingConsent = document.getElementById('regMarketing').checked === true;
+  // The API creates a new account only when ontario=1 was on the provider start.
+  // Send that flag only after both boxes are checked.
+  const sendFlags = consent.ontario && consent.terms;
+  if (!sendFlags) return true;
   const url = new URL((API || '') + '/api/auth/oauth/' + provider + '/start', window.location.origin);
   url.searchParams.set('ontario', '1');
-  // The provider start route still treats consent=1 as product-email opt-in.
-  // Send it only when the optional marketing box is checked.
-  if (marketingConsent) url.searchParams.set('consent', '1');
+  if (consent.marketing) url.searchParams.set('consent', '1');
   event.preventDefault();
   window.location.href = url.toString();
   return false;
@@ -2133,9 +2220,12 @@ async function handleOAuthReturn(params) {
   const code = params.get('oauth_code');
   window.history.replaceState({}, '', window.location.origin + window.location.pathname);
   if (error) {
+    if (error === 'consent_required' || error === 'ontario_required') {
+      showAuthForm('formOAuthFinish');
+      return;
+    }
     showPage('auth');
-    if (error === 'consent_required' || error === 'ontario_required') switchTab('register');
-    else switchTab('login');
+    switchTab('login');
     toast(OAUTH_ERRORS[error] || OAUTH_ERRORS.oauth_failed, 'error', 6000);
     return;
   }
@@ -3454,6 +3544,24 @@ function paintSetupUnits(units) {
   }
   const capWrap = document.getElementById('setupFuelCapacityWrap');
   if (capWrap) capWrap.hidden = units.fuel !== 'L';
+  syncAdvancedSetup(units);
+}
+
+function advancedSetupFilled() {
+  const box = document.getElementById('setupAdvanced');
+  if (!box) return false;
+  return Array.from(box.querySelectorAll('[data-setup-key]')).some((input) => String(input.value || '').trim() !== '');
+}
+
+function syncAdvancedSetup(units) {
+  const box = document.getElementById('setupAdvanced');
+  if (!box) return;
+  if (advancedSetupFilled() || (units && units.fuel === 'L')) box.open = true;
+}
+
+function closeAdvancedSetup() {
+  const box = document.getElementById('setupAdvanced');
+  if (box) box.open = false;
 }
 
 function showSetupError(msg) {
@@ -3464,6 +3572,8 @@ function showSetupError(msg) {
   if (!msg) return;
   const panel = document.getElementById('setupPanel');
   if (panel) panel.open = true;
+  const advanced = document.getElementById('setupAdvanced');
+  if (advanced) advanced.open = true;
   el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
@@ -3586,7 +3696,10 @@ function onFuelCapacityCommit() {
 
 function resetSetupForm() {
   const panel = document.getElementById('setupPanel');
-  if (panel) panel.open = false;
+  // Quick fields (track, bike, surface, tire pressures) stay in view.
+  // Advanced Bike Setup stays collapsed unless a value or liter fuel needs it.
+  if (panel) panel.open = true;
+  closeAdvancedSetup();
   document.querySelectorAll('[data-setup-key]').forEach((input) => { input.value = ''; });
   const track = document.getElementById('setupTrack');
   if (track) track.value = defaultSessionTrack();
@@ -3603,6 +3716,7 @@ function resetSetupForm() {
 }
 
 function clearSetupFields() {
+  closeAdvancedSetup();
   document.querySelectorAll('[data-setup-key]').forEach((input) => { input.value = ''; });
   const units = readSetupUnitsFromForm();
   setupFuelIsLiters = units.fuel === 'L' && units.fuelCapacityL != null;
