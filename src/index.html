@@ -4,6 +4,37 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MotoTrackIQ — Track Day Analytics</title>
+  <script>
+    // One-time handoff for a read-only admin view. The token arrives in the
+    // fragment (never the query string) and is moved into this tab's
+    // sessionStorage before the rest of the page runs. It is never written
+    // to localStorage. The fragment is stripped from the address bar here.
+    (function () {
+      var prefix = '#mtiq-view=';
+      var hash = location.hash || '';
+      if (hash.indexOf(prefix) !== 0) return;
+      var record = { stopped: true, reason: 'invalid' };
+      try {
+        var data = JSON.parse(decodeURIComponent(hash.slice(prefix.length)));
+        var rider = data && data.rider ? data.rider : {};
+        if (data && typeof data.token === 'string' && data.token) {
+          record = {
+            token: data.token,
+            expiresAt: data.expiresAt || null,
+            rider: {
+              id: rider.id,
+              firstName: rider.firstName || '',
+              lastName: rider.lastName || '',
+              email: rider.email || ''
+            }
+          };
+        }
+      } catch (e) {}
+      try { sessionStorage.setItem('mtiq_view_as', JSON.stringify(record)); } catch (e) {}
+      try { window.__MTIQ_VIEW_AS = record; } catch (e) {}
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    })();
+  </script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
 <script defer src="/_vercel/insights/script.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -248,6 +279,36 @@
     .admin-table th { padding: 10px 12px; text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; border-bottom: 1px solid var(--border); }
     .admin-table td { padding: 10px 12px; border-bottom: 1px solid rgba(55,65,81,.4); }
     .admin-table tr:hover td { background: var(--card2); }
+    .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    /* .btn and .user-dropdown a set display, which would otherwise paint
+       controls that this view has marked hidden. */
+    [data-view-as-hide][hidden] { display: none !important; }
+    #viewAsBanner[hidden], #viewAsEnded[hidden] { display: none !important; }
+    #viewAsBanner {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 4000;
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+      gap: 12px 16px; padding: 12px 18px;
+      background: #f97316; color: #111; font-weight: 800; font-size: 15px; line-height: 1.35;
+      text-align: center; box-shadow: 0 2px 16px rgba(0,0,0,.45);
+    }
+    #viewAsBanner p { margin: 0; }
+    #viewAsExit, #viewAsEndedClose {
+      background: #111; color: #fff; border: 0; border-radius: 8px;
+      padding: 8px 14px; font: inherit; font-weight: 800; cursor: pointer;
+    }
+    #viewAsEnded {
+      position: fixed; inset: 0; z-index: 5000; background: #000;
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .view-as-ended-card {
+      width: 100%; max-width: 440px; background: #111; color: #fff;
+      border: 2px solid #f97316; border-radius: 16px; padding: 28px 24px; text-align: center;
+    }
+    #viewAsEndedTitle { font-size: 1.6rem; font-weight: 800; margin-bottom: 10px; }
+    #viewAsEndedBody { color: #e5e7eb; font-size: 14px; line-height: 1.5; font-weight: 500; }
+    #viewAsEndedClose { margin-top: 18px; }
+    body.view-as { padding-top: var(--view-as-offset, 56px); }
+    body.view-as nav { top: var(--view-as-offset, 56px); }
 
     /* ── Toast ── */
     #toast { position: fixed; bottom: 24px; right: 24px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; font-size: 14px; z-index: 2000; transform: translateY(80px); opacity: 0; transition: all .25s; max-width: 340px; }
@@ -327,6 +388,18 @@
 </head>
 <body>
 
+<div id="viewAsBanner" hidden role="status">
+  <p id="viewAsBannerText"></p>
+  <button type="button" id="viewAsExit" onclick="exitViewAs()">Exit</button>
+</div>
+<div id="viewAsEnded" hidden>
+  <div class="view-as-ended-card" role="alertdialog" aria-modal="true" aria-labelledby="viewAsEndedTitle">
+    <h2 id="viewAsEndedTitle">Session expired</h2>
+    <p id="viewAsEndedBody"></p>
+    <button type="button" id="viewAsEndedClose" onclick="closeViewAsTab()">Close tab</button>
+  </div>
+</div>
+
 <!-- ── Navigation ── -->
 <nav>
   <a class="nav-logo" href="#" onclick="showPage('home')"><img src="./logo.png" alt="MotoTrackIQ"></a>
@@ -343,12 +416,12 @@
       <div id="accountCreditsBody"></div>
     </div>
     <a onclick="showPage('sessions'); closeUserDropdown();">My Sessions</a>
-    <a id="ddEditName" onclick="openEditName(); closeUserDropdown();">Edit name</a>
+    <a id="ddEditName" data-view-as-hide onclick="openEditName(); closeUserDropdown();">Edit name</a>
     <a onclick="showPage('membership'); closeUserDropdown();">Membership</a>
-    <a onclick="openPromo(); closeUserDropdown();">Redeem Promo Code</a>
-    <a id="ddResetPw" onclick="showPage('reset-pw'); closeUserDropdown();">Reset Password</a>
-    <div class="divider"></div>
-    <a onclick="clearAuth(); showPage('home'); toast('Signed out', 'info'); closeUserDropdown();">Sign Out</a>
+    <a id="ddPromo" data-view-as-hide onclick="openPromo(); closeUserDropdown();">Redeem Promo Code</a>
+    <a id="ddResetPw" data-view-as-hide onclick="showPage('reset-pw'); closeUserDropdown();">Reset Password</a>
+    <div class="divider" data-view-as-hide></div>
+    <a id="ddSignOut" data-view-as-hide onclick="clearAuth(); showPage('home'); toast('Signed out', 'info'); closeUserDropdown();">Sign Out</a>
   </div>
 </nav>
 
@@ -694,7 +767,7 @@
         </div>
       </details>
       <div class="setup-save-row">
-        <button type="button" class="btn btn-primary btn-sm" id="saveSessionBtn" onclick="saveSession()">💾 Save Session</button>
+        <button type="button" class="btn btn-primary btn-sm" id="saveSessionBtn" data-view-as-hide onclick="saveSession()">💾 Save Session</button>
         <p class="setup-save-note">You can save this session without filling any of this in.</p>
       </div>
     </div>
@@ -718,7 +791,7 @@
           <button type="button" class="sessions-view-btn" id="sessionsSortNewest" aria-pressed="true">Newest</button>
           <button type="button" class="sessions-view-btn" id="sessionsSortOldest" aria-pressed="false">Oldest</button>
         </div>
-        <button class="btn btn-primary" onclick="requireAuth(() => showPage('upload'))">📤 Upload New</button>
+        <button class="btn btn-primary" data-view-as-hide onclick="requireAuth(() => showPage('upload'))">📤 Upload New</button>
       </div>
     </div>
     <div id="creditsStrip" class="card credits-strip" style="display:none;"></div>
@@ -728,7 +801,7 @@
         <div class="icon">🏁</div>
         <h3>No sessions yet</h3>
         <p>Upload a session file to get started. Tested and validated with RaceBox. Most lap timer apps can export CSV or GPX — give yours a try.</p>
-        <button class="btn btn-primary" onclick="requireAuth(() => showPage('upload'))">Upload CSV</button>
+        <button class="btn btn-primary" data-view-as-hide onclick="requireAuth(() => showPage('upload'))">Upload CSV</button>
       </div>
       <div class="empty-state" id="sessionsDailyEmpty" style="display:none;">
         <div class="icon">📊</div>
@@ -1145,16 +1218,18 @@
 
     <button id="paywallPlans" class="btn btn-primary" style="width:100%;margin-bottom:18px;" onclick="closePaywall(); showPage('membership');">See plans &amp; pricing →</button>
 
-    <div class="mtiq-divider"><span>or</span></div>
+    <div class="mtiq-divider" data-view-as-hide><span>or</span></div>
 
-    <label style="display:block;font-size:13px;font-weight:600;margin:14px 0 6px;">Have a promo code?</label>
-    <div style="display:flex;gap:8px;">
-      <input id="promoInput" type="text" placeholder="Enter code" autocomplete="off"
-        style="flex:1;text-transform:uppercase;padding:10px 12px;border:1px solid var(--border,#334155);border-radius:8px;background:transparent;color:inherit;font-size:14px;"
-        onkeydown="if(event.key==='Enter')redeemPromo()">
-      <button class="btn btn-secondary" id="promoBtn" onclick="redeemPromo()">Redeem</button>
+    <div id="promoBlock" data-view-as-hide>
+      <label style="display:block;font-size:13px;font-weight:600;margin:14px 0 6px;">Have a promo code?</label>
+      <div style="display:flex;gap:8px;">
+        <input id="promoInput" type="text" placeholder="Enter code" autocomplete="off"
+          style="flex:1;text-transform:uppercase;padding:10px 12px;border:1px solid var(--border,#334155);border-radius:8px;background:transparent;color:inherit;font-size:14px;"
+          onkeydown="if(event.key==='Enter')redeemPromo()">
+        <button class="btn btn-secondary" id="promoBtn" onclick="redeemPromo()">Redeem</button>
+      </div>
+      <p id="promoResult" style="font-size:13px;margin-top:10px;min-height:18px;"></p>
     </div>
-    <p id="promoResult" style="font-size:13px;margin-top:10px;min-height:18px;"></p>
   </div>
 </div>
 
@@ -1189,7 +1264,7 @@
         <span class="text-muted">You can feature my feedback (first name shown) on the MotoTrackIQ website. You can withdraw anytime by contacting us.</span>
       </label>
       <div id="reviewErr" style="color:#e5484d;font-size:13px;margin-bottom:10px;display:none;"></div>
-      <button id="reviewSubmitBtn" class="btn btn-primary" style="width:100%;margin-bottom:10px;" onclick="submitReview()">Send feedback</button>
+      <button id="reviewSubmitBtn" class="btn btn-primary" data-view-as-hide style="width:100%;margin-bottom:10px;" onclick="submitReview()">Send feedback</button>
       <button class="btn btn-secondary" style="width:100%;" onclick="closeReview()">Maybe later</button>
     </div>
     <div id="reviewThanks" style="text-align:center;display:none;">
@@ -1289,8 +1364,82 @@ async function apiFetch(pathname, opts = {}) {
   return fetch(API + pathname, o);
 }
 
-let currentUser = JSON.parse(localStorage.getItem('mtiq_user') || 'null');
-let authToken = localStorage.getItem('mtiq_token') || null;
+// Read-only "view as rider" for admins. The token lives in this tab's
+// sessionStorage only. localStorage keeps whatever sign-in this browser
+// already had, and an expired view never falls back to it.
+const VIEW_AS_KEY = 'mtiq_view_as';
+const READ_ONLY_ERROR = 'Read-only admin view';
+const READ_ONLY_TOAST = 'This is a read-only view. That action is turned off.';
+
+function readViewAsRecord() {
+  try {
+    const raw = sessionStorage.getItem(VIEW_AS_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    return data && typeof data === 'object' ? data : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function viewAsRiderProfile(rider) {
+  const src = rider && typeof rider === 'object' ? rider : {};
+  return {
+    id: src.id,
+    firstName: src.firstName || '',
+    lastName: src.lastName || '',
+    email: src.email || ''
+  };
+}
+
+function viewAsExpiryMs(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value < 1e12 ? value * 1000 : value;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (/^\d+(\.\d+)?$/.test(trimmed)) {
+      const n = Number(trimmed);
+      return n < 1e12 ? n * 1000 : n;
+    }
+    const t = Date.parse(trimmed);
+    return Number.isFinite(t) ? t : NaN;
+  }
+  return NaN;
+}
+
+function viewAsRecordExpired(data) {
+  if (!data || data.stopped || typeof data.token !== 'string' || !data.token) return true;
+  const t = viewAsExpiryMs(data.expiresAt);
+  return !Number.isFinite(t) || Date.now() >= t;
+}
+
+let viewAsRecord = readViewAsRecord();
+if (!viewAsRecord && window.__MTIQ_VIEW_AS && typeof window.__MTIQ_VIEW_AS === 'object') {
+  viewAsRecord = window.__MTIQ_VIEW_AS;
+}
+try { delete window.__MTIQ_VIEW_AS; } catch (_) { window.__MTIQ_VIEW_AS = undefined; }
+// Kept only so a later request can be refused after the session stops.
+// It is never written to localStorage.
+let viewAsToken = (viewAsRecord && typeof viewAsRecord.token === 'string') ? viewAsRecord.token : '';
+
+let viewAsMode = false;
+let viewAsStopped = false;
+let viewAsExpiryTimer = null;
+
+if (viewAsRecord && !viewAsRecordExpired(viewAsRecord)) {
+  viewAsMode = true;
+} else if (viewAsRecord) {
+  viewAsStopped = true;
+  const reason = viewAsRecord.reason || (viewAsRecord.token ? 'expired' : 'stopped');
+  viewAsRecord = { stopped: true, reason: reason };
+  try { sessionStorage.setItem(VIEW_AS_KEY, JSON.stringify(viewAsRecord)); } catch (_) {}
+}
+
+let currentUser = viewAsMode
+  ? viewAsRiderProfile(viewAsRecord.rider)
+  : (viewAsStopped ? null : JSON.parse(localStorage.getItem('mtiq_user') || 'null'));
+let authToken = viewAsMode
+  ? viewAsRecord.token
+  : (viewAsStopped ? null : (localStorage.getItem('mtiq_token') || null));
 let currentAnalysis = null;
 let currentSessionId = null;
 // Set when this upload has already been saved, so a later PDF click is a free re-download.
@@ -1323,12 +1472,188 @@ const dayProgressPending = new Map();
 
 // ── Toast ───────────────────────────────────────────────────────────────────
 function toast(msg, type = 'success', ms = 3500) {
+  if (typeof msg === 'string' && msg.indexOf(READ_ONLY_ERROR) !== -1) {
+    msg = READ_ONLY_TOAST;
+    type = 'info';
+  }
+  if (viewAsStopped && typeof msg === 'string' && /sign in/i.test(msg)) return;
+  if (msg === READ_ONLY_TOAST) {
+    const now = Date.now();
+    if (toast._ro && now - toast._ro < 1500) return;
+    toast._ro = now;
+  }
   const el = document.getElementById('toast');
   el.textContent = (type === 'success' ? '✅ ' : type === 'error' ? '❌ ' : 'ℹ️ ') + msg;
   el.className = 'show ' + type;
   clearTimeout(el._t);
   el._t = setTimeout(() => el.className = '', ms);
 }
+
+function viewAsEndedMessage() {
+  const reason = viewAsRecord && viewAsRecord.reason;
+  if (reason === 'exit') return 'This read-only view has ended.';
+  if (reason === 'invalid') return 'This read-only view could not be started.';
+  return 'Session expired';
+}
+
+function showViewAsEnded(message) {
+  const text = message || viewAsEndedMessage();
+  document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
+  const title = document.getElementById('viewAsEndedTitle');
+  const body = document.getElementById('viewAsEndedBody');
+  if (title) title.textContent = text === 'Session expired' ? 'Session expired' : text;
+  if (body) {
+    body.textContent = text === 'Session expired'
+      ? 'This read-only view has stopped. It will not continue with a saved sign-in.'
+      : 'You can close this tab. The admin panel stays in the previous tab.';
+  }
+  const banner = document.getElementById('viewAsBanner');
+  if (banner) banner.hidden = true;
+  const overlay = document.getElementById('viewAsEnded');
+  if (overlay) overlay.hidden = false;
+  document.body.classList.remove('view-as');
+  document.body.classList.add('view-as-ended');
+}
+
+function stopViewAs(message) {
+  const reason = message === 'Session expired' ? 'expired' : 'stopped';
+  viewAsMode = false;
+  viewAsStopped = true;
+  authToken = null;
+  currentUser = null;
+  if (viewAsExpiryTimer) { clearTimeout(viewAsExpiryTimer); viewAsExpiryTimer = null; }
+  viewAsRecord = { stopped: true, reason: reason };
+  try { sessionStorage.setItem(VIEW_AS_KEY, JSON.stringify(viewAsRecord)); } catch (_) {}
+  showViewAsEnded(message || 'Session expired');
+}
+
+function exitViewAs() {
+  viewAsMode = false;
+  viewAsStopped = true;
+  authToken = null;
+  currentUser = null;
+  if (viewAsExpiryTimer) { clearTimeout(viewAsExpiryTimer); viewAsExpiryTimer = null; }
+  viewAsRecord = { stopped: true, reason: 'exit' };
+  try { sessionStorage.setItem(VIEW_AS_KEY, JSON.stringify(viewAsRecord)); } catch (_) {}
+  const banner = document.getElementById('viewAsBanner');
+  if (banner) banner.hidden = true;
+  try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch (_) {}
+  showViewAsEnded('This read-only view has ended.');
+  closeViewAsTab();
+}
+
+function closeViewAsTab() {
+  try { if (window.opener && !window.opener.closed) window.opener.focus(); } catch (_) {}
+  window.close();
+}
+
+function syncViewAsOffset() {
+  const banner = document.getElementById('viewAsBanner');
+  if (!banner || banner.hidden) return;
+  document.documentElement.style.setProperty('--view-as-offset', banner.offsetHeight + 'px');
+}
+
+function showViewAsBanner() {
+  const rider = viewAsRiderProfile(viewAsRecord && viewAsRecord.rider);
+  const name = [rider.firstName, rider.lastName].filter(Boolean).join(' ') || 'rider';
+  const email = rider.email || 'unknown';
+  const when = formatViewAsExpiry(viewAsRecord && viewAsRecord.expiresAt);
+  const text = document.getElementById('viewAsBannerText');
+  if (text) text.textContent = 'Viewing as ' + name + ' (' + email + '), read-only. Expires ' + when + '.';
+  const banner = document.getElementById('viewAsBanner');
+  if (banner) banner.hidden = false;
+  document.body.classList.add('view-as');
+  syncViewAsOffset();
+}
+
+function formatViewAsExpiry(iso) {
+  const ms = viewAsExpiryMs(iso);
+  if (!Number.isFinite(ms)) return 'soon';
+  return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function armViewAsExpiry() {
+  if (!viewAsMode || !viewAsRecord) return;
+  const ms = viewAsExpiryMs(viewAsRecord.expiresAt) - Date.now();
+  if (!Number.isFinite(ms) || ms <= 0) { stopViewAs('Session expired'); return; }
+  viewAsExpiryTimer = setTimeout(() => stopViewAs('Session expired'), ms);
+}
+
+function applyReadOnlyChrome() {
+  document.querySelectorAll('[data-view-as-hide]').forEach((el) => { el.hidden = true; });
+  document.querySelectorAll('#page-membership .plan-card .btn, [data-checkout], #paywallPlans, .qty-control button, #singleQty').forEach((el) => {
+    el.disabled = true;
+    el.title = 'Read-only admin view';
+  });
+  const zone = document.getElementById('dropZone');
+  if (zone) { zone.style.pointerEvents = 'none'; zone.setAttribute('aria-disabled', 'true'); }
+  const input = document.getElementById('fileInput');
+  if (input) input.disabled = true;
+  const review = document.getElementById('reviewSubmitBtn');
+  if (review) review.disabled = true;
+}
+
+function blockReadOnly() {
+  if (viewAsStopped) {
+    showViewAsEnded(viewAsEndedMessage());
+    return true;
+  }
+  if (!viewAsMode) return false;
+  toast(READ_ONLY_TOAST, 'info');
+  return true;
+}
+
+function authorizationHeader(init) {
+  const headers = init && init.headers;
+  if (!headers) return '';
+  if (typeof Headers !== 'undefined' && headers instanceof Headers) {
+    return headers.get('Authorization') || headers.get('authorization') || '';
+  }
+  if (Array.isArray(headers)) {
+    const pair = headers.find((h) => h && String(h[0]).toLowerCase() === 'authorization');
+    return pair ? String(pair[1]) : '';
+  }
+  return headers.Authorization || headers.authorization || '';
+}
+
+function requestUsesViewToken(init) {
+  if (!viewAsToken) return false;
+  return authorizationHeader(init) === 'Bearer ' + viewAsToken;
+}
+
+const nativeFetch = window.fetch.bind(window);
+window.fetch = async function (input, init) {
+  const usedViewToken = requestUsesViewToken(init);
+  if (viewAsMode && viewAsRecordExpired(viewAsRecord)) stopViewAs('Session expired');
+  if (viewAsStopped && usedViewToken) {
+    return new Response(JSON.stringify({ error: 'Session expired' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+  const res = await nativeFetch(input, init);
+  if (res.status === 401 && usedViewToken) stopViewAs('Session expired');
+  else if (res.status === 403) {
+    try {
+      const data = await res.clone().json();
+      if (data && data.error === READ_ONLY_ERROR) toast(READ_ONLY_TOAST, 'info');
+    } catch (_) {}
+  }
+  return res;
+};
+
+document.addEventListener('click', (event) => {
+  if (!viewAsMode) return;
+  const el = event.target.closest('button, a');
+  if (!el || el.closest('#viewAsBanner') || el.closest('#viewAsEnded')) return;
+  const action = el.dataset.action || '';
+  if (action === 'delete' || action === 'delete-rider' || el.classList.contains('btn-danger')) {
+    event.preventDefault();
+    event.stopPropagation();
+    toast(READ_ONLY_TOAST, 'info');
+  }
+}, true);
+window.addEventListener('resize', syncViewAsOffset);
 
 // ── Auth helpers ─────────────────────────────────────────────────────────────
 function authHeaders() {
@@ -1338,6 +1663,11 @@ function authHeaders() {
 }
 
 function persistAuth(token, user) {
+  if (viewAsMode || viewAsStopped) {
+    if (viewAsStopped) showViewAsEnded(viewAsEndedMessage());
+    else toast(READ_ONLY_TOAST, 'info');
+    return;
+  }
   authToken = token; currentUser = user;
   localStorage.setItem('mtiq_token', token);
   localStorage.setItem('mtiq_user', JSON.stringify(user));
@@ -1347,6 +1677,11 @@ function persistAuth(token, user) {
   refreshEntitlement();
 }
 function clearAuth() {
+  if (viewAsMode || viewAsStopped) {
+    if (viewAsMode) stopViewAs('Session expired');
+    else showViewAsEnded(viewAsEndedMessage());
+    return;
+  }
   authToken = null; currentUser = null; currentEntitlement = null;
   entitlementState = 'unknown';
   sessionsCache = [];
@@ -1392,7 +1727,7 @@ function applyEntitlement(ent) {
     if (ent.reportCredits != null) currentUser.reportCredits = ent.reportCredits;
     if (ent.plan) currentUser.plan = ent.plan;
     if (typeof ent.canGenerate === 'boolean') currentUser.canGenerate = ent.canGenerate;
-    localStorage.setItem('mtiq_user', JSON.stringify(currentUser));
+    if (!viewAsMode && !viewAsStopped) localStorage.setItem('mtiq_user', JSON.stringify(currentUser));
   }
   renderAccountCredits();
   // A late entitlement can change how many sessions a day needs before it
@@ -1527,6 +1862,11 @@ function requireAuth(cb) {
 
 // ── Page routing ─────────────────────────────────────────────────────────────
 function showPage(name) {
+  if (viewAsStopped) { showViewAsEnded(viewAsEndedMessage()); return; }
+  if (viewAsMode && (name === 'auth' || name === 'upload' || name === 'reset-pw')) {
+    toast(READ_ONLY_TOAST, 'info');
+    return;
+  }
   if (name !== 'sessions') sessionsNavToken++;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
@@ -1603,6 +1943,7 @@ function changeSingleQty(delta) {
 }
 
 async function selectPlan(plan) {
+  if (blockReadOnly()) return;
   if (!currentUser) { showPage('auth'); toast('Sign in to choose a plan', 'info'); return; }
   try {
     const r = await fetch(API + '/api/auth/select-plan', {
@@ -1616,7 +1957,7 @@ async function selectPlan(plan) {
     }
     if (d.success) {
       currentUser.plan = d.plan || plan;
-      localStorage.setItem('mtiq_user', JSON.stringify(currentUser));
+      if (!viewAsMode && !viewAsStopped) localStorage.setItem('mtiq_user', JSON.stringify(currentUser));
       highlightSelectedPlan();
       if (plan === 'free') { showPage('sessions'); toast('You\u2019re on Free. Your first session is included — upload a file to save it and get the PDF.', 'success'); }
       else toast('Saved.', 'success');
@@ -1639,6 +1980,7 @@ function takeAfterLoginPage(fallback) {
 // Event Bundle is not a product and must not be passed here.
 const CHECKOUT_PRODUCTS = ['single', 'event', 'season'];
 async function buyPlan(product, btn) {
+  if (blockReadOnly()) return;
   if (!CHECKOUT_PRODUCTS.includes(product)) { toast('That plan is not available yet.', 'info'); return; }
   if (!currentUser || !authToken) {
     sessionStorage.setItem('mtiq_after_login', 'membership');
@@ -1692,6 +2034,7 @@ async function handleCheckoutReturn() {
 // Sends only firstName/lastName. Needs the backend whose PUT /api/auth/profile
 // updates only the fields it is sent (older builds blanked the rest).
 function openEditName() {
+  if (blockReadOnly()) return;
   if (!currentUser) { showPage('auth'); toast('Sign in to edit your name', 'info'); return; }
   document.getElementById('editFirstName').value = currentUser.firstName || '';
   document.getElementById('editLastName').value = currentUser.lastName || '';
@@ -1702,6 +2045,7 @@ function openEditName() {
 function closeEditName() { document.getElementById('editNameOverlay').classList.remove('open'); }
 
 async function saveName() {
+  if (blockReadOnly()) return;
   const first = document.getElementById('editFirstName').value.trim();
   const last = document.getElementById('editLastName').value.trim();
   const out = document.getElementById('editNameResult');
@@ -2000,6 +2344,7 @@ function updateMatch(pwdId, confirmId, matchId) {
 }
 
 async function doChangePassword() {
+  if (blockReadOnly()) return;
   const current = document.getElementById('rpCurrent').value;
   const newPwd  = document.getElementById('rpNew').value;
   const confirm = document.getElementById('rpConfirm').value;
@@ -2206,6 +2551,7 @@ async function handleOAuthReturn(params) {
 }
 
 function checkUrlReset() {
+  if (viewAsMode || viewAsStopped) return;
   const params = new URLSearchParams(window.location.search);
   if (params.get('oauth_code') || params.get('oauth_error')) {
     handleOAuthReturn(params);
@@ -2694,6 +3040,7 @@ function releaseSaveButton() {
 
 async function handleFileSelect(file) {
   resetFileInput();
+  if (blockReadOnly()) return;
   if (!file) return;
   if (uploadBusy()) {
     toast('An upload is already in progress.', 'info');
@@ -3869,6 +4216,7 @@ function saveFailureMessage(parsed, status) {
 }
 
 async function saveSession() {
+  if (blockReadOnly()) return;
   if (saveInFlight) {
     toast('This save is already in progress.', 'info');
     return;
@@ -3960,7 +4308,7 @@ async function readBody(res) {
 function rememberCredits(value) {
   if (!currentUser || value == null || value === '' || isNaN(+value)) return;
   currentUser.reportCredits = +value;
-  localStorage.setItem('mtiq_user', JSON.stringify(currentUser));
+  if (!viewAsMode && !viewAsStopped) localStorage.setItem('mtiq_user', JSON.stringify(currentUser));
   // Flexible balance only. Do not recompute canGenerate from it — an Event
   // or Season pass can still pay when this number is 0.
   if (currentEntitlement) {
@@ -4207,6 +4555,7 @@ function closePaywall() {
 // Open the promo modal voluntarily (from the account menu) — reuses the paywall
 // modal but with promo-first framing so it doesn't imply the rider is out of credits.
 function openPromo() {
+  if (blockReadOnly()) return;
   if (!currentUser) { showPage('auth'); toast('Sign in to redeem a promo code', 'info'); return; }
   const title = document.getElementById('paywallTitle');
   const msg = document.getElementById('paywallMsg');
@@ -4220,6 +4569,7 @@ function openPromo() {
 }
 
 async function redeemPromo() {
+  if (blockReadOnly()) return;
   const input = document.getElementById('promoInput');
   const btn = document.getElementById('promoBtn');
   const result = document.getElementById('promoResult');
@@ -4266,6 +4616,7 @@ async function redeemPromo() {
 let _reviewRating = 0;
 
 function openReview() {
+  if (viewAsMode || viewAsStopped) return;
   // Phase 2 escape hatch: if a public review URL is configured (e.g. Google),
   // send riders straight there instead of the in-app form.
   if (window.MTIQ_REVIEW_URL) {
@@ -4299,6 +4650,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function submitReview() {
+  if (blockReadOnly()) return;
   const err = document.getElementById('reviewErr');
   const comment = (document.getElementById('reviewComment').value || '').trim();
   const consent = document.getElementById('reviewConsent').checked;
@@ -4311,8 +4663,7 @@ async function submitReview() {
   const btn = document.getElementById('reviewSubmitBtn');
   btn.disabled = true; btn.textContent = 'Sending…';
   const headers = { 'Content-Type': 'application/json' };
-  const token = localStorage.getItem('mtiq_token');
-  if (token) headers['Authorization'] = 'Bearer ' + token;
+  if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
   try {
     const r = await fetch(API + '/api/feedback', {
       method: 'POST', headers,
@@ -4401,16 +4752,20 @@ function renderAdminRiders(riders) {
       emailCell.textContent = '—';
     }
     const actions = document.createElement('td');
-    actions.style.whiteSpace = 'nowrap';
-    actions.append(
+    const group = document.createElement('div');
+    group.className = 'admin-actions';
+    group.append(
+      adminActionButton('View as rider', 'btn btn-secondary btn-sm', 'view-as-rider', {
+        id: rider.id
+      }),
       adminActionButton('Reset Password', 'btn btn-secondary btn-sm', 'reset-password', {
         id: rider.id, name: rider.firstName || ''
       }),
-      document.createTextNode(' '),
       adminActionButton('✕', 'btn btn-danger btn-sm', 'delete-rider', {
         id: rider.id, email: rider.email || ''
       })
     );
+    actions.appendChild(group);
     tr.append(
       td(name || '—'),
       emailCell,
@@ -4435,9 +4790,64 @@ document.getElementById('ridersBody').addEventListener('click', (e) => {
   if (!btn) return;
   const id = btn.dataset.id || '';
   if (!id) return;
+  if (btn.dataset.action === 'view-as-rider') viewAsRider(id, btn);
   if (btn.dataset.action === 'reset-password') adminResetRiderPassword(id, btn.dataset.name || '');
   if (btn.dataset.action === 'delete-rider') adminDeleteRider(id, btn.dataset.email || '');
 });
+
+async function viewAsRider(id, btn) {
+  const tab = window.open('', '_blank');
+  if (!tab) {
+    toast('Allow pop-ups to open the rider view in a new tab.', 'error');
+    return;
+  }
+  try {
+    tab.document.open();
+    tab.document.write('<!DOCTYPE html><title>MotoTrackIQ</title><p style="font-family:sans-serif;padding:24px;">Opening read-only rider view…</p>');
+    tab.document.close();
+  } catch (_) {}
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Opening…';
+  try {
+    const r = await fetch(API + '/api/admin/riders/' + encodeURIComponent(id) + '/impersonate', {
+      method: 'POST',
+      headers: adminAuthHeaders({ 'Content-Type': 'application/json' })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401 || r.status === 503) {
+      try { tab.close(); } catch (_) {}
+      ADMIN_KEY = '';
+      toast('Invalid admin key', 'error');
+      return;
+    }
+    if (!r.ok || !d || typeof d.token !== 'string' || !d.token) {
+      try { tab.close(); } catch (_) {}
+      toast((d && d.error) || 'Could not open that rider view', 'error');
+      return;
+    }
+    const rider = d.rider || {};
+    const payload = {
+      token: d.token,
+      expiresAt: d.expiresAt || new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      rider: {
+        id: rider.id != null ? rider.id : id,
+        firstName: rider.firstName || '',
+        lastName: rider.lastName || '',
+        email: rider.email || ''
+      }
+    };
+    const url = window.location.origin + window.location.pathname + '#mtiq-view=' + encodeURIComponent(JSON.stringify(payload));
+    tab.location.replace(url);
+    toast('Opened a read-only rider view', 'info');
+  } catch (_) {
+    try { tab.close(); } catch (_) {}
+    toast('Cannot reach server', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
 
 function switchAdminTab(tab) {
   const tabs = { riders: 'adminRidersPane', feedback: 'adminFeedbackPane' };
@@ -4752,12 +5162,23 @@ function applyPaceAndPeak(analysis, session, ids) {
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
+  if (viewAsStopped) {
+    showViewAsEnded(viewAsEndedMessage());
+    return;
+  }
+  if (viewAsMode) {
+    showViewAsBanner();
+    applyReadOnlyChrome();
+    armViewAsExpiry();
+    if (viewAsStopped) return;
+  }
   updateNav();
   loadOAuthProviders();
   renderPlanPrices();
   checkUrlReset();
   initSetupPanel();
   if (authToken) refreshEntitlement();
+  if (viewAsMode) showPage('sessions');
 });
 </script>
 </body>
