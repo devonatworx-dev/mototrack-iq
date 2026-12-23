@@ -4,6 +4,41 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MotoTrackIQ — Track Day Analytics</title>
+  <meta name="description" content="Rule-based motorcycle track-day debriefs for Ontario riders. Upload a RaceBox CSV or GPX and get a printable PDF with lap times, a speed-heat map, and notes from your own session.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://mototrackiq.com/">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MotoTrackIQ">
+  <meta property="og:title" content="MotoTrackIQ — Track Day Analytics">
+  <meta property="og:description" content="Rule-based motorcycle track-day debriefs for Ontario riders. Upload a RaceBox CSV or GPX and get a printable PDF with lap times, a speed-heat map, and notes from your own session.">
+  <meta property="og:url" content="https://mototrackiq.com/">
+  <meta property="og:image" content="https://mototrackiq.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MotoTrackIQ — Track Day Analytics">
+  <meta name="twitter:description" content="Rule-based motorcycle track-day debriefs for Ontario riders. Upload a CSV or GPX and get a printable PDF debrief from your own session.">
+  <meta name="twitter:image" content="https://mototrackiq.com/og-image.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "MotoTrackIQ",
+    "url": "https://mototrackiq.com/",
+    "description": "Rule-based motorcycle track-day debriefs for Ontario riders.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "MotoTrackIQ",
+      "url": "https://mototrackiq.com/",
+      "logo": "https://mototrackiq.com/logo.png",
+      "email": "info@mototrackiq.com",
+      "areaServed": "Ontario, Canada"
+    }
+  }
+  </script>
   <script>
     // One-time handoff for a read-only admin view. The token arrives in the
     // fragment (never the query string) and is moved into this tab's
@@ -406,6 +441,7 @@
   <!-- Nav Demo stays in the markup and is hidden until the walkthrough is ready. Remove hidden to show it again. -->
   <button class="nav-link" id="navDemo" hidden onclick="showPage('demo')">🎬 Demo</button>
   <button class="nav-link" id="navPricing" onclick="showPage('membership')">Pricing</button>
+  <a class="nav-link" id="navTracks" href="/tracks">Tracks</a>
   <a class="nav-link" id="navSample" href="/sample-report.pdf" target="_blank" rel="noopener">Sample PDF</a>
   <button class="nav-link accent" id="navBeta" onclick="showPage('auth'); switchTab('register')">Sign up</button>
   <div class="nav-spacer"></div>
@@ -470,6 +506,7 @@
       <p style="font-size:14px; color:var(--muted); margin:-4px 0 10px;">Questions, partnerships, or track-day enquiries?</p>
       <a href="mailto:info@mototrackiq.com" style="color:#38bdf8; font-weight:600; font-size:1rem; text-decoration:none;">info@mototrackiq.com</a>
       <div style="margin-top:26px; font-size:13px; color:var(--muted);">
+        <a href="/tracks" style="color:var(--muted); text-decoration:none; margin:0 10px;">Ontario tracks</a>
         <a href="/terms.html" style="color:var(--muted); text-decoration:none; margin:0 10px;">Terms of Service</a>
         <a href="/privacy.html" style="color:var(--muted); text-decoration:none; margin:0 10px;">Privacy Policy</a>
         <a href="/refund.html" style="color:var(--muted); text-decoration:none; margin:0 10px;">Refund Policy</a>
@@ -2574,6 +2611,15 @@ function checkUrlReset() {
     switchTab('login');
     const cleanLoginUrl = window.location.origin + window.location.pathname;
     window.history.replaceState({}, '', cleanLoginUrl);
+    return;
+  }
+
+  // Public track pages link here so a rider can open Create Account directly.
+  if (params.get('signup')) {
+    showPage('auth');
+    switchTab('register');
+    const cleanSignupUrl = window.location.origin + window.location.pathname;
+    window.history.replaceState({}, '', cleanSignupUrl);
     return;
   }
 
