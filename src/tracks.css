@@ -63,6 +63,24 @@ p, li { line-height: 1.7; }
 .btn-primary { background: linear-gradient(135deg, #f97316, #0ea5e9); color: #fff; font-weight: 700; }
 .btn-secondary { background: var(--card2); color: var(--text); }
 .note { font-size: 13px; color: var(--muted); margin-top: 18px; }
+.org-block { margin-top: 16px; }
+.org-label {
+  color: var(--text); font-size: 13px; font-weight: 700;
+  margin: 14px 0 8px;
+}
+.org-list { list-style: none; margin: 0; padding: 0; }
+.org-list li { margin: 0 0 8px; }
+.org-list a { color: var(--accent2); font-weight: 600; text-decoration: none; }
+.org-list a:hover { text-decoration: underline; }
+.faq { margin: 28px 0 8px; }
+.faq h2 { margin-top: 0; }
+.faq-item {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 18px 20px; margin: 12px 0;
+}
+.faq-item h3 { font-size: 1rem; font-weight: 700; margin: 0 0 8px; }
+.faq-item p { color: var(--muted); margin: 0; }
+.faq-item a { color: var(--accent2); }
 footer {
   border-top: 1px solid var(--border); margin-top: 48px; padding-top: 24px;
   color: var(--muted); font-size: 13px;

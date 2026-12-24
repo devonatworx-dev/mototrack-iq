@@ -39,6 +39,54 @@
     }
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Which lap timers work with MotoTrackIQ?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "RaceBox and the Drama Queen Racing ApexNode are supported lap timers. Upload a CSV or GPX from either."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What file do I upload?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Upload a CSV or GPX session file. MotoTrackIQ builds the debrief from that file."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What does the debrief show?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A session report includes lap times, a GPS speed-heat map of the racing line, speed and G-force traces, and plain-English rule-based notes. Optional tire pressures and suspension clicks stay with the session. An Event Pass or Season Pass can compare morning and afternoon once a day has two or more sessions."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How much does MotoTrackIQ cost?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "New riders get their first session free (1 credit on signup). One credit covers one session — saving it and the PDF — and downloading that PDF again is free. After that, buy a Single Report, an Event Pass (6 sessions across any track days), or a one-time Season Pass. See Pricing for current amounts."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which tracks are covered?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "MotoTrackIQ currently covers Ontario tracks, including Shannonville, Canadian Tire Motorsport Park, Calabogie, Toronto Motorsports Park, and Grand Bend Motorplex. See Ontario tracks."
+        }
+      }
+    ]
+  }
+  </script>
   <script>
     // One-time handoff for a read-only admin view. The token arrives in the
     // fragment (never the query string) and is moved into this tab's
@@ -235,6 +283,11 @@
     .demo-summary ol { margin: 0 0 12px 1.2em; }
     .demo-summary li { margin: 4px 0; }
     .demo-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; padding-bottom: 48px; }
+    .faq { max-width: 760px; margin: 0 auto; }
+    .faq-item { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; margin: 12px 0; text-align: left; }
+    .faq-item h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+    .faq-item p { font-size: 14px; color: var(--muted); line-height: 1.65; }
+    .faq-item a { color: var(--accent2); }
 
     /* ── Upload ── */
     .drop-zone {
@@ -499,6 +552,31 @@
       <div class="step"><div class="step-num">1</div><h4>Upload CSV or GPX</h4><p>Tested and validated with RaceBox. Most lap timer apps can export a CSV or GPX — give yours a try, then drop the file in.</p></div>
       <div class="step"><div class="step-num">2</div><h4>Rule-based debrief</h4><p>Lap times, a speed-heat map, traces, and plain-English notes — calculated from your file.</p></div>
       <div class="step"><div class="step-num">3</div><h4>Print the PDF</h4><p>Download the debrief PDF. An Event Pass or Season Pass can also compare morning and afternoon once the day has two or more sessions.</p></div>
+    </div>
+    <hr class="divider" style="margin: 50px 0 40px;">
+    <p class="section-label">FAQ</p>
+    <h2 class="section-title">Questions riders ask</h2>
+    <div class="faq">
+      <div class="faq-item">
+        <h3>Which lap timers work with MotoTrackIQ?</h3>
+        <p><a href="https://www.racebox.pro/" target="_blank" rel="noopener">RaceBox</a> and the Drama Queen Racing <a href="https://www.dramaqueenracing.com/apexnode" target="_blank" rel="noopener">ApexNode</a> are supported lap timers. Upload a CSV or GPX from either.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What file do I upload?</h3>
+        <p>Upload a CSV or GPX session file. MotoTrackIQ builds the debrief from that file.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What does the debrief show?</h3>
+        <p>A session report includes lap times, a GPS speed-heat map of the racing line, speed and G-force traces, and plain-English rule-based notes. Optional tire pressures and suspension clicks stay with the session. An Event Pass or Season Pass can compare morning and afternoon once a day has two or more sessions.</p>
+      </div>
+      <div class="faq-item">
+        <h3>How much does MotoTrackIQ cost?</h3>
+        <p>New riders get their first session free (1 credit on signup). One credit covers one session — saving it and the PDF — and downloading that PDF again is free. After that, buy a Single Report, an Event Pass (6 sessions across any track days), or a one-time Season Pass. See Pricing for current amounts.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Which tracks are covered?</h3>
+        <p>MotoTrackIQ currently covers Ontario tracks, including Shannonville, Canadian Tire Motorsport Park, Calabogie, Toronto Motorsports Park, and Grand Bend Motorplex. See <a href="/tracks">Ontario tracks</a>.</p>
+      </div>
     </div>
     <hr class="divider" style="margin: 50px 0 30px;">
     <div style="text-align:center; padding-bottom:40px;">
